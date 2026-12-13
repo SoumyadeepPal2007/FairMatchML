@@ -23,6 +23,8 @@ class Settings(BaseModel):
         if origin.strip()
     ]
     api_v1_prefix: str = "/api/v1"
+    max_upload_size_bytes: int = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(5 * 1024 * 1024)))
+    max_job_text_length: int = int(os.getenv("MAX_JOB_TEXT_LENGTH", "20000"))
 
 
 @lru_cache

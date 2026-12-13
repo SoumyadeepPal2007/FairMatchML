@@ -25,6 +25,8 @@ uvicorn app.main:app --reload
 ```
 
 - Health check: `GET /api/v1/health`
+- Resume parsing: `POST /api/v1/resume/parse` (PDF/DOCX upload)
+- Job description parsing: `POST /api/v1/job/parse` (plain-text JSON)
 - Swagger UI: `/docs`
 
 ## Run Tests
