@@ -34,7 +34,7 @@ export default function SignupPage() {
   const onSubmit = async (values: SignupValues) => {
     await signUp(values.name, values.email)
     toast.success('Account created')
-    router.push('/app/dashboard')
+    router.push('/verify-email')
   }
 
   return (

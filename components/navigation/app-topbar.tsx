@@ -25,14 +25,13 @@ import { cn } from '@/lib/utils'
 export function AppTopbar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const { resolvedTheme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const title = titleForPath(pathname)
 
   const handleSignOut = () => {
-    signOut()
-    router.push('/')
+    router.push('/signed-out')
   }
 
   return (
