@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends
 
 from app.core.config import Settings, get_settings
 from app.schemas.match import ExtractedSkillSchema, MatchRequest, MatchResponse
+from app.services.analysis_store import StoredAnalysis, analysis_store
 from app.services.matcher import match_resume_to_job
+from app.services.resume_parser import detect_resume_sections
 from app.services.text_extractor import normalize_text
 
 router = APIRouter()
@@ -33,7 +35,21 @@ async def match_documents(
         enable_semantic_matching=settings.enable_semantic_matching,
     )
 
+    resume_sections = detect_resume_sections(cleaned_resume)
+    analysis_id = analysis_store.save(
+        StoredAnalysis(
+            analysis_id="",
+            match_result=result,
+            tfidf_weight=settings.tfidf_weight,
+            skill_weight=settings.skill_weight,
+            required_skill_weight=settings.required_skill_weight,
+            preferred_skill_weight=settings.preferred_skill_weight,
+            resume_sections=resume_sections,
+        )
+    )
+
     return MatchResponse(
+        analysis_id=analysis_id,
         overall_score=result.overall_score,
         text_similarity=result.text_similarity,
         skill_coverage=result.skill_coverage,

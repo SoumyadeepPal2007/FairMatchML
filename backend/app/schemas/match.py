@@ -31,6 +31,7 @@ class MatchRequest(BaseModel):
 class MatchResponse(BaseModel):
     """Explainable matching response."""
 
+    analysis_id: str | None = None
     overall_score: float
     text_similarity: float
     skill_coverage: float

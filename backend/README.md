@@ -28,6 +28,8 @@ uvicorn app.main:app --reload
 - Resume parsing: `POST /api/v1/resume/parse` (PDF/DOCX upload)
 - Job description parsing: `POST /api/v1/job/parse` (plain-text JSON)
 - Resume–Job matching: `POST /api/v1/match` (skill extraction + hybrid scoring)
+- Match explainability: `GET /api/v1/explain/{analysis_id}` (score breakdown + evidence)
+- Skill gap analysis: `GET /api/v1/skill-gaps/{analysis_id}` (prioritized gaps + learning guidance)
 - Swagger UI: `/docs`
 
 ## ML Skill Extraction & Matching Architecture (Phase 3)
@@ -38,6 +40,12 @@ uvicorn app.main:app --reload
   $$\text{Overall Score} = \left(w_{\text{tfidf}} \cdot \text{Text Similarity} + w_{\text{skill}} \cdot \text{Skill Coverage}\right) \times 100$$
   where $\text{Skill Coverage} = w_{\text{req}} \cdot \text{Required Coverage} + w_{\text{pref}} \cdot \text{Preferred Coverage}$ (when both are present). Default weights: `TFIDF_WEIGHT=0.4`, `SKILL_WEIGHT=0.6`, `REQUIRED_SKILL_WEIGHT=0.75`, `PREFERRED_SKILL_WEIGHT=0.25`.
 - **Semantic Matching Assessment**: `all-MiniLM-L6-v2` (even quantized ONNX + `onnxruntime` + `tokenizers`) is disabled by default (`ENABLE_SEMANTIC_MATCHING=false`) to preserve headroom under Render's 512 MB RAM limit. TF-IDF + skill-based matching serves as the production engine with graceful fallback.
+
+## Explainability & Skill-Gap Analysis (Phase 4)
+
+- **Ephemeral Analysis Store** (`app/services/analysis_store.py`): Bounded, TTL-expiring in-memory store (`ANALYSIS_TTL_SECONDS=1800`, `ANALYSIS_MAX_ENTRIES=100`) keyed by `analysis_id` returned from `POST /api/v1/match`.
+- **Explainability** (`app/services/explainer.py`): Computes exact weighted contributions of TF-IDF similarity and skill coverage to `overall_score`, highlights strongest areas and major gaps, and maps matched skills to detected resume sections.
+- **Skill-Gap Analysis** (`app/services/skill_gap_analyzer.py`): Separates missing required vs. preferred skills, prioritizes foundational required skills (`high`) over other required (`medium`) and preferred (`low`) skills, and provides curated learning topics and project exercises as general guidance.
 
 ## Run Tests
 
