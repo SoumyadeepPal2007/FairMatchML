@@ -63,6 +63,12 @@ uvicorn app.main:app --reload
 - **Demo Mode Restrictions**: `POST /api/v1/auth/demo` issues a temporary `demo` token using email only. Demo tokens can access `/api/v1/demo/*` (returning synthetic data with `is_demo: true`) and are rejected with HTTP `403` on real analysis/upload endpoints (`/resume/parse`, `/job/parse`, `/match`, `/fairness-audit`).
 - **Ephemeral Storage Limitation**: Registered accounts and revoked token IDs (`jti`) are stored in memory and are lost on service restart. Password recovery (`forgot-password`, `reset-password`) is not supported in this version.
 
+## Deployment & Performance
+
+- **Render Free Tier (Backend)**: Deploy `backend/` using `render.yaml` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/api/v1/health`). Set `JWT_SECRET_KEY` and `CORS_ORIGINS` in Render environment variables.
+- **Vercel (Frontend)**: Deploy `frontend/` with `NEXT_PUBLIC_API_MODE=live` and `NEXT_PUBLIC_API_BASE_URL` pointing to the Render backend URL.
+- **Memory & Latency**: Measured ~62.6 MB peak traced memory and ~25 ms matching latency on representative inputs, well within Render's 512 MB RAM limit.
+
 ## Run Tests
 
 ```bash

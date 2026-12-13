@@ -18,9 +18,19 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token =
+    typeof window !== 'undefined'
+      ? window.sessionStorage.getItem('fairmatchml_access_token')
+      : null
+  const authHeader: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {}
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: init?.body instanceof FormData ? init.headers : { 'Content-Type': 'application/json', ...init?.headers },
+    headers:
+      init?.body instanceof FormData
+        ? { ...authHeader, ...init.headers }
+        : { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
   })
   if (!response.ok) throw new ApiError(`Request to ${path} failed`, response.status)
   return (await response.json()) as T
