@@ -61,14 +61,16 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         </div>
       </nav>
-      {isDemoAccount && (
-        <div className="m-3 rounded-lg border border-sidebar-border p-4">
-          <p className="font-mono text-[0.625rem] tracking-[0.18em] text-sidebar-primary uppercase">Demo mode</p>
-          <p className="mt-1.5 text-xs leading-relaxed text-sidebar-muted">
-            Scores and statistics are illustrative. Data resets when you refresh.
-          </p>
-        </div>
-      )}
+      <div className="m-3 rounded-lg border border-sidebar-border p-4">
+        <p className="font-mono text-[0.625rem] tracking-[0.18em] text-sidebar-primary uppercase">
+          {isDemoAccount ? 'Demo workspace' : 'Personal workspace'}
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-sidebar-muted">
+          {isDemoAccount
+            ? 'Sample scores and analyses are illustrative and stay separate from personal accounts.'
+            : 'Only your account analyses appear here. Demo samples are kept in a separate workspace.'}
+        </p>
+      </div>
     </div>
   )
 }

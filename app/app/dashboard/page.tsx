@@ -57,7 +57,9 @@ export default function DashboardPage() {
       <PageHeader
         eyebrow="Overview"
         title={`Welcome back, ${firstName}`}
-        description="A summary of your resume analyses, recurring skill gaps and recent activity."
+        description={isDemoAccount
+          ? 'Explore sample analyses and insights. Demo data is kept separate from every personal account.'
+          : 'Your account workspace shows only analyses and activity created in your account. Demo examples are not included.'}
         actions={
           <>
             {isDemoAccount && <DemoBadge />}
@@ -76,15 +78,15 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard label="Total analyses" value={String(total)} hint="This session" icon={FileSearch} />
-          <MetricCard label="Average match" value={total ? `${avg.toFixed(1)}%` : '—'} hint="From your analyses" icon={Target} />
-          <MetricCard label="Skills identified" value={String(skills.size)} hint="Unique, across resumes" icon={Layers} />
-          <MetricCard label="Open skill gaps" value={String(missingCounts.size)} hint="Unique missing skills" icon={Sparkles} />
+          <MetricCard label="Total analyses" value={String(total)} hint={isDemoAccount ? 'Demo examples' : 'This account only'} icon={FileSearch} />
+          <MetricCard label="Average match" value={total ? `${avg.toFixed(1)}%` : '—'} hint={isDemoAccount ? 'Across demo analyses' : 'From your analyses'} icon={Target} />
+          <MetricCard label="Skills identified" value={String(skills.size)} hint={isDemoAccount ? 'In demo examples' : 'Across your resumes'} icon={Layers} />
+          <MetricCard label="Open skill gaps" value={String(missingCounts.size)} hint={isDemoAccount ? 'In demo examples' : 'In your analyses'} icon={Sparkles} />
         </div>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="Match score trend" description="Monthly average from analyses in this account">
+        <Panel title="Match score trend" description={isDemoAccount ? 'Monthly average from sample analyses' : 'Monthly average from analyses in your account'}>
           {trendData.length ? (
             <ScoreTrendChart data={trendData} height={260} />
           ) : (
@@ -92,7 +94,7 @@ export default function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Profile summary" description={isDemoAccount ? 'Sample account' : 'Your account'}>
+        <Panel title="Profile summary" description={isDemoAccount ? 'Demo profile · sample data only' : 'Personal account · your data only'}>
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-4">
               <Avatar className="size-12">
