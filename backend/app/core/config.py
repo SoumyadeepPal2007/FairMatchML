@@ -32,6 +32,10 @@ class Settings(BaseModel):
     enable_semantic_matching: bool = os.getenv("ENABLE_SEMANTIC_MATCHING", "false").lower() == "true"
     analysis_ttl_seconds: int = int(os.getenv("ANALYSIS_TTL_SECONDS", "1800"))
     analysis_max_entries: int = int(os.getenv("ANALYSIS_MAX_ENTRIES", "100"))
+    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "dev-insecure-secret-change-in-production")
+    jwt_algorithm: str = os.getenv("JWT_ALGORITHM", "HS256")
+    jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+    demo_expire_minutes: int = int(os.getenv("DEMO_EXPIRE_MINUTES", "30"))
 
 
 @lru_cache

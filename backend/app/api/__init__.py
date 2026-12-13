@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.api.routes.auth import router as auth_router
+from app.api.routes.demo import router as demo_router
 from app.api.routes.explain import router as explain_router
 from app.api.routes.fairness import router as fairness_router
 from app.api.routes.health import router as health_router
@@ -18,3 +20,5 @@ api_router.include_router(explain_router, prefix="/explain", tags=["Explainabili
 api_router.include_router(skill_gaps_router, prefix="/skill-gaps", tags=["Skill Gaps"])
 api_router.include_router(fairness_router, prefix="/fairness-audit", tags=["Fairness"])
 api_router.include_router(models_router, prefix="/models", tags=["Models"])
+api_router.include_router(auth_router, prefix="/auth", tags=["Authentication"])
+api_router.include_router(demo_router, prefix="/demo", tags=["Demo"])

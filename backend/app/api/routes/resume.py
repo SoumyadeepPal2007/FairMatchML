@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.core.config import Settings, get_settings
+from app.core.security import reject_demo_user
 from app.schemas.resume import ResumeParseResponse
 from app.services.resume_parser import parse_resume_text
 from app.services.text_extractor import (
@@ -29,6 +30,7 @@ ALLOWED_MIME_TYPES = {
 async def parse_resume(
     file: UploadFile = File(...),
     settings: Settings = Depends(get_settings),
+    _: object = Depends(reject_demo_user),
 ) -> ResumeParseResponse:
     """Upload, validate, extract, and structure a PDF or DOCX resume."""
     safe_name = sanitize_filename(file.filename)

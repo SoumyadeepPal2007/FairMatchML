@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.core.config import Settings, get_settings
+from app.core.security import reject_demo_user
 from app.schemas.fairness import (
     FairnessAuditRequest,
     FairnessAuditResponse,
@@ -21,6 +22,7 @@ router = APIRouter()
 async def fairness_audit(
     payload: FairnessAuditRequest,
     settings: Settings = Depends(get_settings),
+    _: object = Depends(reject_demo_user),
 ) -> FairnessAuditResponse:
     """Run controlled counterfactual tests on demographic-related cues."""
     report = run_fairness_audit(

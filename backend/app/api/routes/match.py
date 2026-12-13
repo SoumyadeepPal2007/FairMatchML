@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.core.config import Settings, get_settings
+from app.core.security import reject_demo_user
 from app.schemas.match import ExtractedSkillSchema, MatchRequest, MatchResponse
 from app.services.analysis_store import StoredAnalysis, analysis_store
 from app.services.matcher import match_resume_to_job
@@ -18,6 +19,7 @@ router = APIRouter()
 async def match_documents(
     payload: MatchRequest,
     settings: Settings = Depends(get_settings),
+    _: object = Depends(reject_demo_user),
 ) -> MatchResponse:
     """Extract skills and compute an explainable hybrid match score."""
     cleaned_resume = normalize_text(payload.resume_text)

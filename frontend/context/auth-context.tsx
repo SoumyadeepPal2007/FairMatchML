@@ -27,16 +27,20 @@ export const DEMO_USER: User = {
 
 interface AuthContextValue {
   user: User | null
+  token: string | null
   isAuthenticated: boolean
   isDemoAccount: boolean
-  signIn: (email: string) => Promise<User>
-  signInDemo: () => Promise<User>
-  signUp: (name: string, email: string) => Promise<User>
+  signIn: (email: string, password?: string) => Promise<User>
+  signInDemo: (email?: string) => Promise<User>
+  signUp: (name: string, email: string, password?: string) => Promise<User>
   signOut: () => void
   updateProfile: (patch: Partial<EditableProfile>) => void
   requestPasswordReset: (email: string) => Promise<void>
   resetPassword: () => Promise<void>
 }
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const TOKEN_STORAGE_KEY = 'fairmatchml_access_token'
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -76,61 +80,119 @@ function accountIdFor(email: string) {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [token, setToken] = useState<string | null>(null)
 
-  const signIn = useCallback(async (email: string) => {
-    await wait(700)
-    const name = nameFromEmail(email)
+  const signIn = useCallback(async (email: string, password = '') => {
+    const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), password }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Invalid email or password.')
+    }
+    const data = await res.json()
+    setToken(data.access_token)
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
+    }
     const next: User = {
-      id: accountIdFor(email),
-      name,
-      email: email.trim(),
+      id: data.user.id,
+      name: data.user.name,
+      email: data.user.email,
       role: 'Member',
-      initials: initialsOf(name),
+      initials: initialsOf(data.user.name),
       joinedAt: new Date().toISOString(),
     }
     setUser(next)
     return next
   }, [])
 
-  const signInDemo = useCallback(async () => {
-    await wait(500)
-    setUser(DEMO_USER)
-    return DEMO_USER
+  const signInDemo = useCallback(async (email?: string) => {
+    const targetEmail = (email || DEMO_USER.email).trim()
+    const res = await fetch(`${API_BASE}/api/v1/auth/demo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: targetEmail }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Unable to start demo session.')
+    }
+    const data = await res.json()
+    setToken(data.access_token)
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
+    }
+    const demoUser: User = {
+      ...DEMO_USER,
+      id: data.user.id,
+      email: data.user.email,
+    }
+    setUser(demoUser)
+    return demoUser
   }, [])
 
-  const signUp = useCallback(async (name: string, email: string) => {
-    await wait(900)
+  const signUp = useCallback(async (name: string, email: string, password = '') => {
+    const res = await fetch(`${API_BASE}/api/v1/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.detail || 'Unable to create account.')
+    }
+    const data = await res.json()
+    setToken(data.access_token)
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
+    }
     const next: User = {
-      id: accountIdFor(email),
-      name: name.trim(),
-      email: email.trim(),
+      id: data.user.id,
+      name: data.user.name,
+      email: data.user.email,
       role: 'Member',
-      initials: initialsOf(name),
+      initials: initialsOf(data.user.name),
       joinedAt: new Date().toISOString(),
     }
     setUser(next)
     return next
   }, [])
 
-  const signOut = useCallback(() => setUser(null), [])
+  const signOut = useCallback(() => {
+    if (token) {
+      fetch(`${API_BASE}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {})
+    }
+    setToken(null)
+    setUser(null)
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+    }
+  }, [token])
 
   const updateProfile = useCallback<AuthContextValue['updateProfile']>((patch) => {
     setUser((u) => (u ? { ...u, ...patch, initials: patch.name ? initialsOf(patch.name) : u.initials } : u))
   }, [])
 
   const requestPasswordReset = useCallback(async () => {
-    await wait(800)
+    throw new Error('Password recovery is not supported in this version.')
   }, [])
 
   const resetPassword = useCallback(async () => {
-    await wait(800)
+    throw new Error('Password recovery is not supported in this version.')
   }, [])
 
   const value = useMemo(
     () => ({
       user,
+      token,
       isAuthenticated: Boolean(user),
-      isDemoAccount: user?.id === DEMO_USER.id,
+      isDemoAccount: Boolean(user?.id?.startsWith('demo-')),
       signIn,
       signInDemo,
       signUp,
@@ -139,7 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       requestPasswordReset,
       resetPassword,
     }),
-    [user, signIn, signInDemo, signUp, signOut, updateProfile, requestPasswordReset, resetPassword],
+    [user, token, signIn, signInDemo, signUp, signOut, updateProfile, requestPasswordReset, resetPassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

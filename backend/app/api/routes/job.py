@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.config import Settings, get_settings
+from app.core.security import reject_demo_user
 from app.schemas.job import JobParseRequest, JobParseResponse
 from app.services.job_parser import parse_job_description
 
@@ -15,6 +16,7 @@ router = APIRouter()
 async def parse_job(
     payload: JobParseRequest,
     settings: Settings = Depends(get_settings),
+    _: object = Depends(reject_demo_user),
 ) -> JobParseResponse:
     """Validate and normalize a plain-text job description."""
     try:

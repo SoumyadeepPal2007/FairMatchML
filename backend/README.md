@@ -32,6 +32,8 @@ uvicorn app.main:app --reload
 - Skill gap analysis: `GET /api/v1/skill-gaps/{analysis_id}` (prioritized gaps + learning guidance)
 - Fairness audit: `POST /api/v1/fairness-audit` (counterfactual sensitivity + statistics)
 - Models info & metrics: `GET /api/v1/models`, `GET /api/v1/models/metrics`
+- Authentication: `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/demo`, `GET /api/v1/auth/me`
+- Demo data: `GET /api/v1/demo/dashboard`, `/results`, `/skill-gaps`, `/fairness`, `/models`
 - Swagger UI: `/docs`
 
 ## ML Skill Extraction & Matching Architecture (Phase 3)
@@ -54,6 +56,12 @@ uvicorn app.main:app --reload
 - **Counterfactual Fairness Audit** (`app/services/fairness_audit.py`): Tests controlled substitutions for `name`, `gender_cues`, and `institution` while preserving skills and experience, reporting baseline vs. counterfactual scores, mean/median/std-dev, Cohen's $d$ effect size, 95% CI, and paired permutation $p$-value.
 - **Limitations**: Counterfactual substitutions test only surface-level cues and are diagnostic only—they do not prove overall model fairness or replace human review.
 - **Model Evaluation** (`app/services/model_evaluator.py`): Computes skill extraction precision/recall/F1, Spearman rank correlation, NDCG@5, and average latency (ms) across TF-IDF, skill-based, and hybrid matching on local fixtures.
+
+## Authentication & Restricted Demo Mode
+
+- **Password Hashing & JWT** (`app/services/auth_service.py`): Passwords are hashed with `bcrypt`. Signed JWTs (`PyJWT`) carry `role` (`authenticated` or `demo`) and `jti` for logout revocation.
+- **Demo Mode Restrictions**: `POST /api/v1/auth/demo` issues a temporary `demo` token using email only. Demo tokens can access `/api/v1/demo/*` (returning synthetic data with `is_demo: true`) and are rejected with HTTP `403` on real analysis/upload endpoints (`/resume/parse`, `/job/parse`, `/match`, `/fairness-audit`).
+- **Ephemeral Storage Limitation**: Registered accounts and revoked token IDs (`jti`) are stored in memory and are lost on service restart. Password recovery (`forgot-password`, `reset-password`) is not supported in this version.
 
 ## Run Tests
 
