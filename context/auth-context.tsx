@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import type { User } from '@/types'
+import type { EditableProfile, User } from '@/types'
 
 /**
  * Simulated, in-memory authentication for the frontend demo.
@@ -15,6 +15,14 @@ export const DEMO_USER: User = {
   role: 'Data Scientist',
   initials: 'AM',
   joinedAt: '2026-07-04T00:00:00Z',
+  headline: 'Applied ML for people-centric products',
+  location: 'Brooklyn, NY',
+  bio: 'Data scientist focused on ranking systems and responsible evaluation. Previously built matching models for a hiring marketplace.',
+  website: 'https://alexmorgan.dev',
+  linkedin: 'https://linkedin.com/in/alexmorgan',
+  targetRole: 'Senior Data Scientist',
+  skills: ['Python', 'PyTorch', 'SQL', 'Causal inference', 'A/B testing'],
+  openToWork: true,
 }
 
 interface AuthContextValue {
@@ -24,7 +32,7 @@ interface AuthContextValue {
   signInDemo: () => Promise<User>
   signUp: (name: string, email: string) => Promise<User>
   signOut: () => void
-  updateProfile: (patch: Partial<Pick<User, 'name' | 'email' | 'role'>>) => void
+  updateProfile: (patch: Partial<EditableProfile>) => void
   requestPasswordReset: (email: string) => Promise<void>
   resetPassword: () => Promise<void>
 }

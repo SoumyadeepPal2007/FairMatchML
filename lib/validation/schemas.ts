@@ -72,6 +72,32 @@ export const profileSchema = z.object({
 })
 export type ProfileValues = z.infer<typeof profileSchema>
 
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(200, 'Keep URLs under 200 characters')
+  .refine((v) => v === '' || /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v), 'Enter a full URL starting with https://')
+
+export const PROFILE_BIO_MAX = 280
+export const PROFILE_SKILLS_MAX = 15
+
+export const profileDetailsSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name').max(80, 'Keep it under 80 characters'),
+  email,
+  headline: z.string().trim().max(100, 'Keep it under 100 characters'),
+  role: z.string().trim().max(80, 'Keep it under 80 characters'),
+  targetRole: z.string().trim().max(80, 'Keep it under 80 characters'),
+  location: z.string().trim().max(80, 'Keep it under 80 characters'),
+  bio: z.string().trim().max(PROFILE_BIO_MAX, `Keep it under ${PROFILE_BIO_MAX} characters`),
+  website: optionalUrl,
+  linkedin: optionalUrl,
+  skills: z
+    .array(z.string().trim().min(1).max(40))
+    .max(PROFILE_SKILLS_MAX, `Add up to ${PROFILE_SKILLS_MAX} skills`),
+  openToWork: z.boolean(),
+})
+export type ProfileDetailsValues = z.infer<typeof profileDetailsSchema>
+
 export function passwordStrength(password: string) {
   let score = 0
   if (password.length >= 8) score++

@@ -1,4 +1,4 @@
-import { BarChart3, FlaskConical, History, LayoutGrid, ScanText, Settings, Target } from 'lucide-react'
+import { BarChart3, FlaskConical, History, LayoutGrid, ScanText, Settings, Target, UserRound } from 'lucide-react'
 
 export const APP_NAV = [
   { href: '/app/dashboard', label: 'Overview', icon: LayoutGrid },
@@ -7,6 +7,7 @@ export const APP_NAV = [
   { href: '/app/fairness', label: 'Fairness Lab', icon: FlaskConical },
   { href: '/app/models', label: 'Model Comparison', icon: BarChart3 },
   { href: '/app/history', label: 'History', icon: History },
+  { href: '/app/profile', label: 'Profile', icon: UserRound },
   { href: '/app/settings', label: 'Settings', icon: Settings },
 ] as const
 

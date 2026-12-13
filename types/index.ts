@@ -7,7 +7,18 @@ export interface User {
   role: string
   initials: string
   joinedAt: string
+  headline?: string
+  location?: string
+  bio?: string
+  website?: string
+  linkedin?: string
+  targetRole?: string
+  skills?: string[]
+  openToWork?: boolean
+  avatarUrl?: string
 }
+
+export type EditableProfile = Omit<User, 'id' | 'initials' | 'joinedAt'>
 
 export type JobCategory =
   | 'data-science'

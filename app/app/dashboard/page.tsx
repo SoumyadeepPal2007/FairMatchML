@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ArrowUpRight, FileSearch, Layers, Plus, Sparkles, Target } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScoreTrendChart } from '@/components/charts/score-trend-chart'
 import { DemoBadge } from '@/components/shared/demo-badge'
@@ -67,7 +68,10 @@ export default function DashboardPage() {
         <Panel title="Profile summary" description="Simulated session account">
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-4">
-              <div className="flex size-12 items-center justify-center rounded-full bg-navy font-medium text-ivory">{user?.initials}</div>
+              <Avatar className="size-12">
+                {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+                <AvatarFallback className="bg-navy font-medium text-ivory">{user?.initials ?? 'FM'}</AvatarFallback>
+              </Avatar>
               <div className="min-w-0">
                 <p className="truncate font-medium text-foreground">{user?.name}</p>
                 <p className="truncate text-sm text-muted-foreground">{user?.role}</p>
@@ -83,7 +87,7 @@ export default function DashboardPage() {
                 <dd className="mt-1 font-mono text-foreground">{latest ? `${latest.overallScore.toFixed(1)}%` : '—'}</dd>
               </div>
             </dl>
-            <Link href="/app/settings" className="flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
+            <Link href="/app/profile" className="flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
               Manage profile <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>

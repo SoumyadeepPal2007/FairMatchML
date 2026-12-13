@@ -1,18 +1,15 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useTheme } from 'next-themes'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { ArrowRight } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Switch } from '@/components/ui/switch'
-import { Field } from '@/components/forms/form-field'
 import { PageHeader, Panel } from '@/components/shared/page-header'
 import { useAuth } from '@/context/auth-context'
 import { isLiveApi } from '@/lib/api'
-import { profileSchema, type ProfileValues } from '@/lib/validation/schemas'
 import { cn } from '@/lib/utils'
 
 const THEMES = ['light', 'dark', 'system'] as const
@@ -30,49 +27,31 @@ function ToggleRow({ id, label, description, checked, onChange }: { id: string; 
 }
 
 export default function SettingsPage() {
-  const { user, updateProfile } = useAuth()
+  const { user } = useAuth()
   const { theme, setTheme } = useTheme()
   const [prefs, setPrefs] = useState({ explanations: true, fairnessDefault: true, emailDigest: false })
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isDirty, isSubmitting },
-    reset,
-  } = useForm<ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: { name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? '' },
-  })
-
-  const onSubmit = async (values: ProfileValues) => {
-    await new Promise((r) => setTimeout(r, 400))
-    updateProfile(values)
-    reset(values)
-    toast.success('Profile updated')
-  }
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <PageHeader eyebrow="Settings" title="Account & preferences" description="Changes apply to this session only." />
 
       <Panel title="Profile">
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field id="name" label="Full name" error={errors.name?.message}>
-              <Input id="name" autoComplete="name" aria-invalid={!!errors.name} {...register('name')} />
-            </Field>
-            <Field id="role" label="Role" error={errors.role?.message}>
-              <Input id="role" {...register('role')} />
-            </Field>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar className="size-12">
+              {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+              <AvatarFallback className="bg-navy text-sm font-medium text-ivory">{user?.initials ?? 'FM'}</AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col">
+              <p className="truncate text-sm font-medium text-foreground">{user?.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+            </div>
           </div>
-          <Field id="email" label="Email" error={errors.email?.message}>
-            <Input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...register('email')} />
-          </Field>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={!isDirty || isSubmitting}>
-              {isSubmitting ? 'Saving…' : 'Save changes'}
-            </Button>
-          </div>
-        </form>
+          <Link href="/app/profile" className={cn(buttonVariants({ variant: 'outline' }), 'gap-1.5')}>
+            Edit profile
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
       </Panel>
 
       <Panel title="Appearance">

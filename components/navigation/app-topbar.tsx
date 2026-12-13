@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { ChevronRight, LogOut, Menu, Moon, Plus, Settings, Sun, User } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -88,6 +88,7 @@ export function AppTopbar() {
               className="flex items-center gap-2 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Avatar className="size-9">
+                {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
                 <AvatarFallback className="bg-navy text-xs font-medium text-ivory">{user?.initials ?? 'FM'}</AvatarFallback>
               </Avatar>
             </button>
@@ -101,7 +102,7 @@ export function AppTopbar() {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => router.push('/app/settings#profile')}>
+          <DropdownMenuItem onClick={() => router.push('/app/profile')}>
             <User className="size-4" aria-hidden="true" /> Profile
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => router.push('/app/settings')}>
