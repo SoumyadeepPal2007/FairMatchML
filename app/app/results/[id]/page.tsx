@@ -1,0 +1,198 @@
+'use client'
+
+import Link from 'next/link'
+import { use } from 'react'
+import { ArrowRight, BarChart3, FileQuestion, FlaskConical, Quote, RotateCcw, Target } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DemoBadge } from '@/components/shared/demo-badge'
+import { MatchScore } from '@/components/shared/match-score'
+import { EmptyState, PageHeader, Panel } from '@/components/shared/page-header'
+import { SkillBadge } from '@/components/shared/skill-badge'
+import { useResult } from '@/hooks/use-fairmatch'
+import { categoryLabel, formatDate, MODEL_LABELS, scoreLabel } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+export default function ResultPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
+  const { data: result, isLoading } = useResult(id)
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-16 w-2/3" />
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+          <Skeleton className="h-80 rounded-xl" />
+          <Skeleton className="h-80 rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!result) {
+    return (
+      <EmptyState
+        icon={FileQuestion}
+        title="Result not found"
+        description="This analysis isn't in the current session. Results reset when the page is refreshed."
+        action={
+          <Link href="/app/analyze" className={buttonVariants({ size: 'sm' })}>
+            Run a new analysis
+          </Link>
+        }
+      />
+    )
+  }
+
+  const required = [...result.matchedSkills.filter((s) => s.requirement === 'required'), ...result.missingSkills.filter((s) => s.requirement === 'required')]
+  const preferred = [...result.matchedSkills.filter((s) => s.requirement === 'preferred'), ...result.missingSkills.filter((s) => s.requirement === 'preferred')]
+  const matchedNames = new Set(result.matchedSkills.map((s) => s.name))
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow={`Result · ${result.id.slice(0, 10)}`}
+        title={result.jobTitle}
+        description={`${result.company} · ${categoryLabel(result.jobCategory)} · ${result.resumeFileName} · ${formatDate(result.createdAt)}`}
+        actions={<DemoBadge label="Illustrative score" />}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <Panel title="Overall match" description={`Primary model: ${MODEL_LABELS[result.primaryModel]}`}>
+          <div className="flex flex-col items-center gap-4 py-2">
+            <MatchScore score={result.overallScore} size={220} />
+            <p className="text-center text-sm font-medium text-foreground">{scoreLabel(result.overallScore)}</p>
+            <p className="max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
+              An illustrative similarity score between resume and job text. It is not a prediction of hiring outcomes.
+            </p>
+          </div>
+        </Panel>
+
+        <Panel title="Model scores" description="Each model reads the same text differently">
+          <ul className="flex flex-col gap-6">
+            {result.modelScores.map((m) => (
+              <li key={m.model} className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className={cn('text-sm', m.model === result.primaryModel ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+                    {m.label}
+                    {m.model === result.primaryModel && <span className="annotation ml-2 text-brass">Primary</span>}
+                  </span>
+                  <span className="font-mono text-sm text-foreground">{m.score.toFixed(1)}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-muted" role="img" aria-label={`${m.label} score ${m.score.toFixed(1)} percent`}>
+                  <div
+                    className={cn('h-full rounded-full', m.model === 'hybrid' ? 'bg-sage' : m.model === 'sbert' ? 'bg-navy dark:bg-ivory/70' : 'bg-brass')}
+                    style={{ width: `${m.score}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 rounded-lg bg-muted/60 p-4">
+            <p className="annotation mb-1.5">Summary</p>
+            <p className="text-sm leading-relaxed text-pretty text-foreground">{result.summary}</p>
+          </div>
+        </Panel>
+      </div>
+
+      <Tabs defaultValue="skills" className="flex flex-col gap-4">
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+          <TabsTrigger value="skills">Skills</TabsTrigger>
+          <TabsTrigger value="requirements">Required vs preferred</TabsTrigger>
+          <TabsTrigger value="evidence">Evidence ({result.matchedSkills.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="skills">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Panel title={`Matched skills · ${result.matchedSkills.length}`} description="Found in the resume with supporting evidence">
+              <div className="flex flex-wrap gap-2">
+                {result.matchedSkills.map((s) => (
+                  <SkillBadge key={s.name} name={s.name} status="matched" requirement={s.requirement} />
+                ))}
+              </div>
+            </Panel>
+            <Panel title={`Missing skills · ${result.missingSkills.length}`} description="Mentioned in the job, not evidenced in the resume">
+              {result.missingSkills.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {result.missingSkills.map((s) => (
+                    <SkillBadge key={s.name} name={s.name} status="missing" requirement={s.requirement} />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No gaps detected for this posting.</p>
+              )}
+            </Panel>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="requirements">
+          <div className="grid gap-6 md:grid-cols-2">
+            {[
+              { title: 'Required', note: 'Mandatory for the role', items: required },
+              { title: 'Preferred', note: 'Optional · nice to have', items: preferred },
+            ].map((group) => (
+              <Panel key={group.title} title={group.title} description={group.note}>
+                <ul className="flex flex-col divide-y divide-border">
+                  {group.items.map((s) => (
+                    <li key={s.name} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                      <span className="text-foreground">{s.name}</span>
+                      <SkillBadge name={matchedNames.has(s.name) ? 'Matched' : 'Missing'} status={matchedNames.has(s.name) ? 'matched' : 'missing'} />
+                    </li>
+                  ))}
+                  {!group.items.length && <li className="py-2.5 text-sm text-muted-foreground">None detected.</li>}
+                </ul>
+              </Panel>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="evidence">
+          <Panel title="Evidence-based explanations" description="Why each matched skill counts" bodyClassName="p-0">
+            <ul className="divide-y divide-border">
+              {result.matchedSkills.map((s) => (
+                <li key={s.name} className="grid gap-3 px-5 py-5 md:grid-cols-[180px_1fr_80px] md:items-start">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-medium text-foreground">{s.name}</span>
+                    <span className="annotation">{s.requirement}</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <blockquote className="flex gap-2 rounded-md bg-muted/60 p-3 text-sm leading-relaxed text-foreground">
+                      <Quote className="mt-0.5 size-3.5 shrink-0 text-brass" aria-hidden="true" />
+                      {s.evidence}
+                    </blockquote>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{s.explanation}</p>
+                  </div>
+                  <span className="font-mono text-sm text-foreground md:text-right">
+                    <span className="sr-only">Similarity </span>
+                    {s.similarity.toFixed(2)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </TabsContent>
+      </Tabs>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { href: `/app/skill-gap?result=${result.id}`, label: 'View Skill Gaps', icon: Target },
+          { href: `/app/fairness?result=${result.id}`, label: 'Run Fairness Audit', icon: FlaskConical },
+          { href: '/app/models', label: 'Compare Models', icon: BarChart3 },
+          { href: '/app/analyze', label: 'Analyze Another Resume', icon: RotateCcw },
+        ].map(({ href, label, icon: Icon }) => (
+          <Link
+            key={label}
+            href={href}
+            className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/25"
+          >
+            <span className="flex items-center gap-3">
+              <Icon className="size-4 text-muted-foreground" aria-hidden="true" /> {label}
+            </span>
+            <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}
