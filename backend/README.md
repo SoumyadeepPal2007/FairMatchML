@@ -30,6 +30,8 @@ uvicorn app.main:app --reload
 - Resume–Job matching: `POST /api/v1/match` (skill extraction + hybrid scoring)
 - Match explainability: `GET /api/v1/explain/{analysis_id}` (score breakdown + evidence)
 - Skill gap analysis: `GET /api/v1/skill-gaps/{analysis_id}` (prioritized gaps + learning guidance)
+- Fairness audit: `POST /api/v1/fairness-audit` (counterfactual sensitivity + statistics)
+- Models info & metrics: `GET /api/v1/models`, `GET /api/v1/models/metrics`
 - Swagger UI: `/docs`
 
 ## ML Skill Extraction & Matching Architecture (Phase 3)
@@ -46,6 +48,12 @@ uvicorn app.main:app --reload
 - **Ephemeral Analysis Store** (`app/services/analysis_store.py`): Bounded, TTL-expiring in-memory store (`ANALYSIS_TTL_SECONDS=1800`, `ANALYSIS_MAX_ENTRIES=100`) keyed by `analysis_id` returned from `POST /api/v1/match`.
 - **Explainability** (`app/services/explainer.py`): Computes exact weighted contributions of TF-IDF similarity and skill coverage to `overall_score`, highlights strongest areas and major gaps, and maps matched skills to detected resume sections.
 - **Skill-Gap Analysis** (`app/services/skill_gap_analyzer.py`): Separates missing required vs. preferred skills, prioritizes foundational required skills (`high`) over other required (`medium`) and preferred (`low`) skills, and provides curated learning topics and project exercises as general guidance.
+
+## Fairness Audit & Model Evaluation (Phase 5)
+
+- **Counterfactual Fairness Audit** (`app/services/fairness_audit.py`): Tests controlled substitutions for `name`, `gender_cues`, and `institution` while preserving skills and experience, reporting baseline vs. counterfactual scores, mean/median/std-dev, Cohen's $d$ effect size, 95% CI, and paired permutation $p$-value.
+- **Limitations**: Counterfactual substitutions test only surface-level cues and are diagnostic only—they do not prove overall model fairness or replace human review.
+- **Model Evaluation** (`app/services/model_evaluator.py`): Computes skill extraction precision/recall/F1, Spearman rank correlation, NDCG@5, and average latency (ms) across TF-IDF, skill-based, and hybrid matching on local fixtures.
 
 ## Run Tests
 

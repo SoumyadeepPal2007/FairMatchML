@@ -1,9 +1,11 @@
 from fastapi import APIRouter
 
 from app.api.routes.explain import router as explain_router
+from app.api.routes.fairness import router as fairness_router
 from app.api.routes.health import router as health_router
 from app.api.routes.job import router as job_router
 from app.api.routes.match import router as match_router
+from app.api.routes.models import router as models_router
 from app.api.routes.resume import router as resume_router
 from app.api.routes.skill_gaps import router as skill_gaps_router
 
@@ -14,3 +16,5 @@ api_router.include_router(job_router, prefix="/job", tags=["Job"])
 api_router.include_router(match_router, prefix="/match", tags=["Match"])
 api_router.include_router(explain_router, prefix="/explain", tags=["Explainability"])
 api_router.include_router(skill_gaps_router, prefix="/skill-gaps", tags=["Skill Gaps"])
+api_router.include_router(fairness_router, prefix="/fairness-audit", tags=["Fairness"])
+api_router.include_router(models_router, prefix="/models", tags=["Models"])
