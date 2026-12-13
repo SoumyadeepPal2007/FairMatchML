@@ -27,7 +27,17 @@ uvicorn app.main:app --reload
 - Health check: `GET /api/v1/health`
 - Resume parsing: `POST /api/v1/resume/parse` (PDF/DOCX upload)
 - Job description parsing: `POST /api/v1/job/parse` (plain-text JSON)
+- Resume–Job matching: `POST /api/v1/match` (skill extraction + hybrid scoring)
 - Swagger UI: `/docs`
+
+## ML Skill Extraction & Matching Architecture (Phase 3)
+
+- **Skill Extraction** (`app/services/skill_extractor.py`): Rule-based extraction using a curated, modular taxonomy with synonym normalization (e.g., `JS` → `JavaScript`, `ML` → `Machine Learning`, `k8s` → `Kubernetes`), deduplication, and confidence/evidence metadata.
+- **TF-IDF Baseline** (`app/services/matcher.py`): `scikit-learn` `TfidfVectorizer` + `cosine_similarity` with safe handling for empty/invalid text.
+- **Hybrid Scoring Formula**:
+  $$\text{Overall Score} = \left(w_{\text{tfidf}} \cdot \text{Text Similarity} + w_{\text{skill}} \cdot \text{Skill Coverage}\right) \times 100$$
+  where $\text{Skill Coverage} = w_{\text{req}} \cdot \text{Required Coverage} + w_{\text{pref}} \cdot \text{Preferred Coverage}$ (when both are present). Default weights: `TFIDF_WEIGHT=0.4`, `SKILL_WEIGHT=0.6`, `REQUIRED_SKILL_WEIGHT=0.75`, `PREFERRED_SKILL_WEIGHT=0.25`.
+- **Semantic Matching Assessment**: `all-MiniLM-L6-v2` (even quantized ONNX + `onnxruntime` + `tokenizers`) is disabled by default (`ENABLE_SEMANTIC_MATCHING=false`) to preserve headroom under Render's 512 MB RAM limit. TF-IDF + skill-based matching serves as the production engine with graceful fallback.
 
 ## Run Tests
 

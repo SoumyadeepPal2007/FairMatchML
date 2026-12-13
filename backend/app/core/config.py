@@ -25,6 +25,11 @@ class Settings(BaseModel):
     api_v1_prefix: str = "/api/v1"
     max_upload_size_bytes: int = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(5 * 1024 * 1024)))
     max_job_text_length: int = int(os.getenv("MAX_JOB_TEXT_LENGTH", "20000"))
+    tfidf_weight: float = float(os.getenv("TFIDF_WEIGHT", "0.4"))
+    skill_weight: float = float(os.getenv("SKILL_WEIGHT", "0.6"))
+    required_skill_weight: float = float(os.getenv("REQUIRED_SKILL_WEIGHT", "0.75"))
+    preferred_skill_weight: float = float(os.getenv("PREFERRED_SKILL_WEIGHT", "0.25"))
+    enable_semantic_matching: bool = os.getenv("ENABLE_SEMANTIC_MATCHING", "false").lower() == "true"
 
 
 @lru_cache
