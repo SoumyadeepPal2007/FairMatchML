@@ -16,6 +16,7 @@ import { ProcessingState, PROCESSING_STEPS } from '@/components/analyzer/process
 import { ResumeDropzone, type ResumeFile } from '@/components/analyzer/resume-dropzone'
 import { DemoBadge } from '@/components/shared/demo-badge'
 import { PageHeader, Panel } from '@/components/shared/page-header'
+import { useAuth } from '@/context/auth-context'
 import { api } from '@/lib/api'
 import { JOB_CATEGORIES } from '@/lib/format'
 import { SAMPLE_JOB, SAMPLE_RESUME } from '@/lib/mock-data/analyzer'
@@ -27,6 +28,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export default function AnalyzePage() {
   const router = useRouter()
   const { mutate } = useSWRConfig()
+  const { user } = useAuth()
   const [resume, setResume] = useState<ResumeFile | null>(null)
   const [resumeError, setResumeError] = useState<string>()
   const [step, setStep] = useState(-1)
@@ -69,13 +71,14 @@ export default function AnalyzePage() {
       jobDescription: values.jobDescription,
     }
     try {
-      const pending = api.analyze(request, resume.file)
+      if (!user) throw new Error('No active account')
+      const pending = api.analyze(user.id, request, resume.file)
       for (let i = 1; i <= PROCESSING_STEPS.length; i++) {
         await wait(550)
         setStep(i)
       }
       const result = await pending
-      await Promise.all([mutate('results'), mutate('history')])
+      await Promise.all([mutate(['results', user.id]), mutate(['history', user.id])])
       router.push(`/app/results/${result.id}`)
     } catch {
       setStep(-1)

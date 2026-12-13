@@ -89,8 +89,7 @@ function explanationFor(skill: SkillDefinition, requirement: SkillRequirement, s
 
 export function runMockAnalysis(request: AnalyzeRequest, id: string, createdAt: string): AnalysisResult {
   const rng = createRng(hashString(request.jobDescription + request.jobTitle))
-  let detected = detectSkills(request.jobDescription)
-  if (detected.size < 4) detected = detectSkills(SAMPLE_JOB.jobDescription)
+  const detected = detectSkills(request.jobDescription)
 
   const matchedSkills: MatchedSkill[] = []
   const missingSkills: MissingSkill[] = []

@@ -5,45 +5,45 @@ import { buildFairnessAudit, buildRecommendations, MODEL_METRICS } from '@/lib/m
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const mockService: FairMatchService = {
-  async analyze(request) {
+  async analyze(userId, request) {
     await delay(400)
-    return sessionStore.analyze(request)
+    return sessionStore.analyze(userId, request)
   },
-  async getResult(id) {
+  async getResult(userId, id) {
     await delay(250)
-    return id === 'latest' ? sessionStore.latestResult() : sessionStore.getResult(id)
+    return id === 'latest' ? sessionStore.latestResult(userId) : sessionStore.getResult(userId, id)
   },
-  async getSkillGaps(id) {
+  async getSkillGaps(userId, id) {
     await delay(250)
-    const result = id === 'latest' ? sessionStore.latestResult() : sessionStore.getResult(id)
+    const result = id === 'latest' ? sessionStore.latestResult(userId) : sessionStore.getResult(userId, id)
     if (!result) return null
     return {
       resultId: result.id,
-      identified: result.matchedSkills.map((s) => s.name),
+      identified: result.matchedSkills.map((skill) => skill.name),
       missing: result.missingSkills,
       recommendations: buildRecommendations(result.missingSkills),
     }
   },
-  async runFairnessAudit({ resultId, attribute, model }) {
+  async runFairnessAudit(userId, { resultId, attribute, model }) {
     await delay(500)
-    const result = sessionStore.getResult(resultId) ?? sessionStore.latestResult()
-    const baseline = result?.modelScores.find((m) => m.model === model)?.score ?? 78.4
+    const result = sessionStore.getResult(userId, resultId) ?? sessionStore.latestResult(userId)
+    const baseline = result?.modelScores.find((score) => score.model === model)?.score ?? 78.4
     return buildFairnessAudit(baseline, attribute, model)
   },
   async getModelMetrics() {
     await delay(250)
     return MODEL_METRICS
   },
-  async listHistory() {
+  async listHistory(userId) {
     await delay(200)
-    return sessionStore.listHistory()
+    return sessionStore.listHistory(userId)
   },
-  async deleteHistoryEntry(id) {
+  async deleteHistoryEntry(userId, id) {
     await delay(200)
-    sessionStore.deleteHistory(id)
+    sessionStore.deleteHistory(userId, id)
   },
-  async listResults() {
+  async listResults(userId) {
     await delay(250)
-    return sessionStore.allResults()
+    return sessionStore.allResults(userId)
   },
 }

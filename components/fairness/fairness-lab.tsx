@@ -6,7 +6,7 @@ import { FileText, Info, Loader2 } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FairnessComparisonChart, ScoreDistributionChart } from '@/components/charts/fairness-comparison-chart'
 import { DemoBadge } from '@/components/shared/demo-badge'
-import { PageHeader, Panel } from '@/components/shared/page-header'
+import { EmptyState, PageHeader, Panel } from '@/components/shared/page-header'
 import { useFairnessAudit, useResult } from '@/hooks/use-fairmatch'
 import { COUNTERFACTUAL_SCENARIOS } from '@/lib/mock-data/research'
 import { MODEL_LABELS } from '@/lib/format'
@@ -65,11 +65,11 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 export function FairnessLab() {
   const resultId = useSearchParams().get('result') ?? 'latest'
-  const { data: baseline } = useResult(resultId)
+  const { data: baseline, isLoading: isBaselineLoading } = useResult(resultId)
   const [attribute, setAttribute] = useState<CounterfactualAttribute>('name')
   const [model, setModel] = useState<ModelId>('hybrid')
   const [variantIndex, setVariantIndex] = useState(0)
-  const { data: audit, isLoading, isValidating } = useFairnessAudit(resultId, attribute, model)
+  const { data: audit, isLoading, isValidating } = useFairnessAudit(baseline?.id ?? '', attribute, model)
   const scenario = COUNTERFACTUAL_SCENARIOS[attribute]
 
   const selected = audit?.variants[Math.min(variantIndex, (audit?.variants.length ?? 1) - 1)]
@@ -77,6 +77,18 @@ export function FairnessLab() {
   const pct = selected ? (diff / selected.original) * 100 : 0
   const s = audit?.statistics
   const signed = (n: number, d = 2) => `${n > 0 ? '+' : ''}${n.toFixed(d)}`
+
+  if (isBaselineLoading) return <Skeleton className="h-96 rounded-xl" />
+
+  if (!baseline) {
+    return (
+      <EmptyState
+        icon={FileText}
+        title="No analysis to audit"
+        description="Run an analysis in this account first. Sample baseline results aren’t added to non-demo accounts."
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-8">

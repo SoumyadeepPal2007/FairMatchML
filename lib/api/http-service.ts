@@ -27,13 +27,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const httpService: FairMatchService = {
-  analyze(payload, file) {
+  analyze(_userId, payload, file) {
     const body = new FormData()
     body.append('payload', JSON.stringify(payload))
     if (file) body.append('resume', file)
     return request('/api/v1/analyze', { method: 'POST', body })
   },
-  async getResult(id) {
+  async getResult(_userId, id) {
     try {
       return await request(`/api/v1/results/${encodeURIComponent(id)}`)
     } catch (e) {
@@ -41,7 +41,7 @@ export const httpService: FairMatchService = {
       throw e
     }
   },
-  async getSkillGaps(id) {
+  async getSkillGaps(_userId, id) {
     try {
       return await request(`/api/v1/skill-gaps/${encodeURIComponent(id)}`)
     } catch (e) {
@@ -49,7 +49,7 @@ export const httpService: FairMatchService = {
       throw e
     }
   },
-  runFairnessAudit(payload) {
+  runFairnessAudit(_userId, payload) {
     return request('/api/v1/fairness-audit', { method: 'POST', body: JSON.stringify(payload) })
   },
   getModelMetrics() {

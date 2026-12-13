@@ -5,10 +5,12 @@ import { usePathname } from 'next/navigation'
 import { BookOpen, LifeBuoy } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { APP_NAV } from '@/components/navigation/app-nav-items'
+import { useAuth } from '@/context/auth-context'
 import { cn } from '@/lib/utils'
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
+  const { isDemoAccount } = useAuth()
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`) || (href === '/app/analyze' && pathname.startsWith('/app/results'))
 
@@ -59,12 +61,14 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         </div>
       </nav>
-      <div className="m-3 rounded-lg border border-sidebar-border p-4">
-        <p className="font-mono text-[0.625rem] tracking-[0.18em] text-sidebar-primary uppercase">Demo mode</p>
-        <p className="mt-1.5 text-xs leading-relaxed text-sidebar-muted">
-          Scores and statistics are illustrative. Data resets when you refresh.
-        </p>
-      </div>
+      {isDemoAccount && (
+        <div className="m-3 rounded-lg border border-sidebar-border p-4">
+          <p className="font-mono text-[0.625rem] tracking-[0.18em] text-sidebar-primary uppercase">Demo mode</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-sidebar-muted">
+            Scores and statistics are illustrative. Data resets when you refresh.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DemoBadge } from '@/components/shared/demo-badge'
 import { EmptyState, PageHeader, Panel } from '@/components/shared/page-header'
 import { useHistory } from '@/hooks/use-fairmatch'
+import { useAuth } from '@/context/auth-context'
 import { api } from '@/lib/api'
 import { formatDate, MODEL_LABELS } from '@/lib/format'
 import type { HistoryEntry } from '@/types'
@@ -30,6 +31,7 @@ type SortKey = 'date' | 'score'
 export default function HistoryPage() {
   const { data, isLoading } = useHistory()
   const { mutate } = useSWRConfig()
+  const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('date')
   const [pending, setPending] = useState<HistoryEntry | null>(null)
@@ -45,8 +47,9 @@ export default function HistoryPage() {
     if (!pending) return
     const entry = pending
     setPending(null)
-    await api.deleteHistoryEntry(entry.id)
-    await Promise.all([mutate('history'), mutate('results')])
+    if (!user) return
+    await api.deleteHistoryEntry(user.id, entry.id)
+    await Promise.all([mutate(['history', user.id]), mutate(['results', user.id])])
     toast.success(`Removed “${entry.jobTitle}” from history`)
   }
 

@@ -112,13 +112,3 @@ export function buildRecommendations(missing: MissingSkill[]): LearningRecommend
     }
   })
 }
-
-/** Illustrative monthly activity for the dashboard trend chart. */
-export const DASHBOARD_TREND = [
-  { month: 'Jul', score: 61.2, analyses: 2 },
-  { month: 'Aug', score: 64.8, analyses: 3 },
-  { month: 'Sep', score: 63.1, analyses: 2 },
-  { month: 'Oct', score: 69.5, analyses: 4 },
-  { month: 'Nov', score: 72.3, analyses: 5 },
-  { month: 'Dec', score: 76.1, analyses: 3 },
-]

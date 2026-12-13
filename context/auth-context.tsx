@@ -28,6 +28,7 @@ export const DEMO_USER: User = {
 interface AuthContextValue {
   user: User | null
   isAuthenticated: boolean
+  isDemoAccount: boolean
   signIn: (email: string) => Promise<User>
   signInDemo: () => Promise<User>
   signUp: (name: string, email: string) => Promise<User>
@@ -61,16 +62,32 @@ function nameFromEmail(email: string) {
     .join(' ')
 }
 
+const simulatedAccountIds = new Map<string, string>()
+
+function accountIdFor(email: string) {
+  const normalizedEmail = email.trim().toLowerCase()
+  let id = simulatedAccountIds.get(normalizedEmail)
+  if (!id) {
+    id = `usr_${Date.now()}_${Math.random().toString(36).slice(2)}`
+    simulatedAccountIds.set(normalizedEmail, id)
+  }
+  return id
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
 
   const signIn = useCallback(async (email: string) => {
     await wait(700)
-    const isDemo = email.toLowerCase() === DEMO_USER.email
-    const name = isDemo ? DEMO_USER.name : nameFromEmail(email)
-    const next: User = isDemo
-      ? DEMO_USER
-      : { ...DEMO_USER, id: `usr_${Date.now()}`, name, email, initials: initialsOf(name) }
+    const name = nameFromEmail(email)
+    const next: User = {
+      id: accountIdFor(email),
+      name,
+      email: email.trim(),
+      role: 'Member',
+      initials: initialsOf(name),
+      joinedAt: new Date().toISOString(),
+    }
     setUser(next)
     return next
   }, [])
@@ -84,9 +101,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUp = useCallback(async (name: string, email: string) => {
     await wait(900)
     const next: User = {
-      id: `usr_${Date.now()}`,
-      name,
-      email,
+      id: accountIdFor(email),
+      name: name.trim(),
+      email: email.trim(),
       role: 'Member',
       initials: initialsOf(name),
       joinedAt: new Date().toISOString(),
@@ -113,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       isAuthenticated: Boolean(user),
+      isDemoAccount: user?.id === DEMO_USER.id,
       signIn,
       signInDemo,
       signUp,

@@ -10,22 +10,22 @@ import type {
 
 /**
  * Contract shared by the mock implementation and the future FastAPI client.
- * Page components depend only on this interface.
+ * Account-owned operations receive the active account scope explicitly.
  */
 export interface FairMatchService {
   /** POST /api/v1/analyze */
-  analyze(request: AnalyzeRequest, file?: File): Promise<AnalysisResult>
+  analyze(userId: string, request: AnalyzeRequest, file?: File): Promise<AnalysisResult>
   /** GET /api/v1/results/{id} */
-  getResult(id: string): Promise<AnalysisResult | null>
+  getResult(userId: string, id: string): Promise<AnalysisResult | null>
   /** GET /api/v1/skill-gaps/{id} */
-  getSkillGaps(id: string): Promise<SkillGapReport | null>
+  getSkillGaps(userId: string, id: string): Promise<SkillGapReport | null>
   /** POST /api/v1/fairness-audit */
-  runFairnessAudit(request: FairnessAuditRequest): Promise<FairnessAuditResult>
+  runFairnessAudit(userId: string, request: FairnessAuditRequest): Promise<FairnessAuditResult>
   /** GET /api/v1/models/metrics */
   getModelMetrics(): Promise<ModelMetrics[]>
 
   /** Session-only helpers (kept client-side for now). */
-  listHistory(): Promise<HistoryEntry[]>
-  deleteHistoryEntry(id: string): Promise<void>
-  listResults(): Promise<AnalysisResult[]>
+  listHistory(userId: string): Promise<HistoryEntry[]>
+  deleteHistoryEntry(userId: string, id: string): Promise<void>
+  listResults(userId: string): Promise<AnalysisResult[]>
 }

@@ -12,12 +12,11 @@ import { EmptyState, PageHeader, Panel } from '@/components/shared/page-header'
 import { SkillBadge } from '@/components/shared/skill-badge'
 import { useAuth } from '@/context/auth-context'
 import { useResults } from '@/hooks/use-fairmatch'
-import { DASHBOARD_TREND } from '@/lib/mock-data/research'
 import { formatDate, MODEL_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export default function DashboardPage() {
-  const { user } = useAuth()
+  const { user, isDemoAccount } = useAuth()
   const { data: results, isLoading } = useResults()
   const firstName = user?.name.split(' ')[0] ?? 'there'
 
@@ -28,6 +27,30 @@ export default function DashboardPage() {
   results?.forEach((r) => r.missingSkills.forEach((m) => missingCounts.set(m.name, (missingCounts.get(m.name) ?? 0) + 1)))
   const topGaps = [...missingCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
   const latest = results?.[0]
+  const trendData = (() => {
+    const byMonth = new Map<string, { timestamp: number; scoreTotal: number; count: number }>()
+    for (const result of results ?? []) {
+      const date = new Date(result.createdAt)
+      if (Number.isNaN(date.getTime())) continue
+      const key = `${date.getFullYear()}-${String(date.getMonth()).padStart(2, '0')}`
+      const current = byMonth.get(key) ?? { timestamp: date.getTime(), scoreTotal: 0, count: 0 }
+      current.timestamp = Math.min(current.timestamp, date.getTime())
+      current.scoreTotal += result.overallScore
+      current.count += 1
+      byMonth.set(key, current)
+    }
+    return [...byMonth.entries()]
+      .sort((a, b) => a[1].timestamp - b[1].timestamp)
+      .slice(-6)
+      .map(([key, month]) => {
+        const [year, monthIndex] = key.split('-').map(Number)
+        return {
+          month: new Date(year, monthIndex, 1).toLocaleDateString('en-US', { month: 'short' }),
+          score: month.scoreTotal / month.count,
+          analyses: month.count,
+        }
+      })
+  })()
 
   return (
     <div className="flex flex-col gap-8">
@@ -37,7 +60,7 @@ export default function DashboardPage() {
         description="A summary of your resume analyses, recurring skill gaps and recent activity."
         actions={
           <>
-            <DemoBadge />
+            {isDemoAccount && <DemoBadge />}
             <Link href="/app/analyze" className={cn(buttonVariants(), 'gap-1.5')}>
               <Plus className="size-4" aria-hidden="true" /> Quick analyze
             </Link>
@@ -54,18 +77,22 @@ export default function DashboardPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard label="Total analyses" value={String(total)} hint="This session" icon={FileSearch} />
-          <MetricCard label="Average match" value={total ? `${avg.toFixed(1)}%` : '—'} hint="Hybrid model" delta={total ? 3.8 : undefined} icon={Target} />
+          <MetricCard label="Average match" value={total ? `${avg.toFixed(1)}%` : '—'} hint="From your analyses" icon={Target} />
           <MetricCard label="Skills identified" value={String(skills.size)} hint="Unique, across resumes" icon={Layers} />
           <MetricCard label="Open skill gaps" value={String(missingCounts.size)} hint="Unique missing skills" icon={Sparkles} />
         </div>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="Match score trend" description="Average hybrid score per month · illustrative" actions={<span className="annotation">6 months</span>}>
-          <ScoreTrendChart data={DASHBOARD_TREND} height={260} />
+        <Panel title="Match score trend" description="Monthly average from analyses in this account">
+          {trendData.length ? (
+            <ScoreTrendChart data={trendData} height={260} />
+          ) : (
+            <EmptyState icon={FileSearch} title="No trend yet" description="Your score trend will appear after your first analysis." />
+          )}
         </Panel>
 
-        <Panel title="Profile summary" description="Simulated session account">
+        <Panel title="Profile summary" description={isDemoAccount ? 'Sample account' : 'Your account'}>
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-4">
               <Avatar className="size-12">

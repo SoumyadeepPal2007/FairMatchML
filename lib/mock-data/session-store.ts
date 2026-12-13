@@ -2,8 +2,8 @@ import type { AnalysisResult, AnalyzeRequest, HistoryEntry, JobCategory } from '
 import { runMockAnalysis, SAMPLE_JOB, SAMPLE_RESUME } from '@/lib/mock-data/analyzer'
 
 /**
- * In-memory session store backing the mock services. Lives only in the
- * browser tab's memory and resets on refresh — nothing is persisted.
+ * In-memory session data for the demo prototype. Demo fixtures belong only to
+ * the explicit demo account; other accounts start with an empty workspace.
  */
 
 const SEED_JOBS: { title: string; company: string; category: JobCategory; date: string; description: string }[] = [
@@ -49,9 +49,22 @@ const SEED_JOBS: { title: string; company: string; category: JobCategory; date: 
   },
 ]
 
-const results = new Map<string, AnalysisResult>()
-let history: HistoryEntry[] = []
-let counter = 1000
+type SessionState = {
+  results: Map<string, AnalysisResult>
+  history: HistoryEntry[]
+  counter: number
+}
+
+const sessions = new Map<string, SessionState>()
+
+function stateFor(userId: string) {
+  let state = sessions.get(userId)
+  if (!state) {
+    state = { results: new Map(), history: [], counter: 1000 }
+    sessions.set(userId, state)
+  }
+  return state
+}
 
 function toHistory(result: AnalysisResult): HistoryEntry {
   return {
@@ -64,7 +77,8 @@ function toHistory(result: AnalysisResult): HistoryEntry {
   }
 }
 
-function seed() {
+function seedDemo() {
+  const state = stateFor('usr_demo')
   const demo = runMockAnalysis(
     {
       resumeFileName: SAMPLE_RESUME.name,
@@ -77,11 +91,11 @@ function seed() {
     'demo',
     '2026-12-12T10:15:00Z',
   )
-  results.set(demo.id, demo)
-  history.push(toHistory(demo))
+  state.results.set(demo.id, demo)
+  state.history.push(toHistory(demo))
 
   SEED_JOBS.forEach((job, i) => {
-    const r = runMockAnalysis(
+    const result = runMockAnalysis(
       {
         resumeFileName: SAMPLE_RESUME.name,
         resumeFileSize: SAMPLE_RESUME.size,
@@ -93,37 +107,41 @@ function seed() {
       `fm-${(i + 1).toString().padStart(3, '0')}`,
       job.date,
     )
-    r.primaryModel = i % 3 === 1 ? 'sbert' : 'hybrid'
-    results.set(r.id, r)
-    history.push(toHistory(r))
+    result.primaryModel = i % 3 === 1 ? 'sbert' : 'hybrid'
+    state.results.set(result.id, result)
+    state.history.push(toHistory(result))
   })
 }
 
-seed()
+seedDemo()
 
 export const sessionStore = {
-  analyze(request: AnalyzeRequest) {
-    const id = `fm-${++counter}`
+  analyze(userId: string, request: AnalyzeRequest) {
+    const state = stateFor(userId)
+    const id = `fm-${++state.counter}`
     const result = runMockAnalysis(request, id, new Date().toISOString())
-    results.set(id, result)
-    history = [toHistory(result), ...history]
+    state.results.set(id, result)
+    state.history = [toHistory(result), ...state.history]
     return result
   },
-  getResult(id: string) {
-    return results.get(id) ?? null
+  getResult(userId: string, id: string) {
+    return stateFor(userId).results.get(id) ?? null
   },
-  latestResult() {
-    const latestId = history[0]?.id
-    return latestId ? (results.get(latestId) ?? null) : null
+  latestResult(userId: string) {
+    const state = stateFor(userId)
+    const latestId = state.history[0]?.id
+    return latestId ? (state.results.get(latestId) ?? null) : null
   },
-  listHistory() {
-    return [...history]
+  listHistory(userId: string) {
+    return [...stateFor(userId).history]
   },
-  deleteHistory(id: string) {
-    history = history.filter((h) => h.id !== id)
-    results.delete(id)
+  deleteHistory(userId: string, id: string) {
+    const state = stateFor(userId)
+    state.history = state.history.filter((entry) => entry.id !== id)
+    state.results.delete(id)
   },
-  allResults() {
-    return history.map((h) => results.get(h.id)).filter((r): r is AnalysisResult => Boolean(r))
+  allResults(userId: string) {
+    const state = stateFor(userId)
+    return state.history.map((entry) => state.results.get(entry.id)).filter((result): result is AnalysisResult => Boolean(result))
   },
 }
