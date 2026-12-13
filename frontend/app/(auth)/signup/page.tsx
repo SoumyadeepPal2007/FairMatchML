@@ -22,6 +22,7 @@ export default function SignupPage() {
     register,
     control,
     watch,
+    setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({
@@ -32,9 +33,15 @@ export default function SignupPage() {
   const strength = passwordStrength(password)
 
   const onSubmit = async (values: SignupValues) => {
-    await signUp(values.name, values.email)
-    toast.success('Account created')
-    router.push('/verify-email')
+    try {
+      await signUp(values.name, values.email, values.password)
+      toast.success('Account created')
+      router.push('/verify-email')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to create account.'
+      setError('root', { message })
+      toast.error(message)
+    }
   }
 
   return (
@@ -92,6 +99,11 @@ export default function SignupPage() {
             </div>
           )}
         />
+        {errors.root?.message && (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.message}
+          </p>
+        )}
         <Button type="submit" disabled={isSubmitting} className="h-11 w-full">
           {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isSubmitting ? 'Creating account…' : 'Create Account'}

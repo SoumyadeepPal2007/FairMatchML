@@ -19,7 +19,9 @@ class Settings(BaseModel):
     log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
     cors_origins: list[str] = [
         origin.strip()
-        for origin in os.getenv("CORS_ORIGINS", "").split(",")
+        for origin in os.getenv(
+            "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
+        ).split(",")
         if origin.strip()
     ]
     api_v1_prefix: str = "/api/v1"

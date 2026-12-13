@@ -45,6 +45,28 @@ const API_BASE =
   'http://localhost:8000'
 const TOKEN_STORAGE_KEY = 'fairmatchml_access_token'
 
+function extractErrorMessage(body: unknown, fallback: string): string {
+  if (!body || typeof body !== 'object') return fallback
+  const detail = (body as { detail?: unknown }).detail
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (typeof item === 'string') return item
+        if (item && typeof item === 'object' && 'msg' in item && typeof item.msg === 'string') {
+          return item.msg.replace(/^Value error,\s*/i, '')
+        }
+        return ''
+      })
+      .filter(Boolean)
+    if (messages.length > 0) return messages.join('. ')
+  }
+  if (detail && typeof detail === 'object' && 'message' in detail && typeof detail.message === 'string') {
+    return detail.message
+  }
+  return fallback
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -86,16 +108,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null)
 
   const signIn = useCallback(async (email: string, password = '') => {
-    const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password }),
-    })
+    let res: Response
+    try {
+      res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+    } catch {
+      throw new Error(
+        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+      )
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
       throw new Error(err.detail || 'Invalid email or password.')
     }
-    const data = await res.json()
+    const data = await res.json().catch(() => {
+      throw new Error('Received an invalid response from the server.')
+    })
     setToken(data.access_token)
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
@@ -138,16 +169,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signUp = useCallback(async (name: string, email: string, password = '') => {
-    const res = await fetch(`${API_BASE}/api/v1/auth/signup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
-    })
+    let res: Response
+    try {
+      res = await fetch(`${API_BASE}/api/v1/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+      })
+    } catch {
+      throw new Error(
+        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+      )
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      throw new Error(err.detail || 'Unable to create account.')
+      throw new Error(extractErrorMessage(err, 'Unable to create account.'))
     }
-    const data = await res.json()
+    const data = await res.json().catch(() => {
+      throw new Error('Received an invalid response from the server.')
+    })
     setToken(data.access_token)
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)

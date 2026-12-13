@@ -1,9 +1,6 @@
 # FairMatchML Backend
-
 FastAPI backend foundation for FairMatchML, an explainable ML-based Resume–Job Match Analyzer with skill-gap analysis and counterfactual fairness auditing.
-
 ## Setup
-
 1. Create and activate a virtual environment:
    ```bash
    python -m venv .venv
@@ -26,7 +23,7 @@ uvicorn app.main:app --reload
 
 - Health check: `GET /api/v1/health`
 - Resume parsing: `POST /api/v1/resume/parse` (PDF/DOCX upload)
-- Job description parsing: `POST /api/v1/job/parse` (plain-text JSON)
+- Job description parsing: `POST/api/v1/job/parse` (plain-text JSON)
 - Resume–Job matching: `POST /api/v1/match` (skill extraction + hybrid scoring)
 - Match explainability: `GET /api/v1/explain/{analysis_id}` (score breakdown + evidence)
 - Skill gap analysis: `GET /api/v1/skill-gaps/{analysis_id}` (prioritized gaps + learning guidance)
