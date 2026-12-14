@@ -88,6 +88,15 @@ def create_application() -> FastAPI:
             content={"detail": "Internal server error"},
         )
 
+    @application.api_route("/", methods=["GET", "HEAD"], tags=["Root"], summary="API Root")
+    async def root() -> dict[str, str]:
+        return {
+            "name": settings.app_name,
+            "version": settings.app_version,
+            "status": "ok",
+            "message": "FairMatchML API is running.",
+        }
+
     application.include_router(api_router, prefix=settings.api_v1_prefix)
     logger.info(
         "Initialized %s v%s (%s)",

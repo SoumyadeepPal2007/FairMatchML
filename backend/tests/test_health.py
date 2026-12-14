@@ -22,3 +22,18 @@ def test_docs_endpoint() -> None:
     """Verify Swagger documentation loads successfully."""
     response = client.get("/docs")
     assert response.status_code == 200
+
+
+def test_root_endpoint() -> None:
+    """Verify GET / and HEAD / return 200 OK without exposing secrets."""
+    settings = get_settings()
+    get_resp = client.get("/")
+    assert get_resp.status_code == 200
+    assert get_resp.json() == {
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "status": "ok",
+        "message": "FairMatchML API is running.",
+    }
+    head_resp = client.head("/")
+    assert head_resp.status_code == 200
