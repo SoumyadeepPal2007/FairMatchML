@@ -26,6 +26,7 @@ export function LoginForm() {
   const {
     register,
     control,
+    setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
@@ -34,16 +35,30 @@ export function LoginForm() {
   })
 
   const onSubmit = async (values: LoginValues) => {
-    const user = await signIn(values.email)
-    toast.success(`Welcome back, ${user.name.split(' ')[0]}`)
-    router.push(safeNext)
+    try {
+      const user = await signIn(values.email, values.password)
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}`)
+      router.push(safeNext)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Invalid email or password.'
+      setError('root', { message })
+      toast.error(message)
+    }
   }
 
   const onDemo = async () => {
     setDemoLoading(true)
-    await signInDemo()
-    toast.success('Signed in to the demo account')
-    router.push(safeNext)
+    try {
+      await signInDemo()
+      toast.success('Signed in to the demo account')
+      router.push(safeNext)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to start demo session.'
+      setError('root', { message })
+      toast.error(message)
+    } finally {
+      setDemoLoading(false)
+    }
   }
 
   return (
@@ -64,6 +79,11 @@ export function LoginForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+        {errors.root?.message && (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.message}
+          </p>
+        )}
         <Field id="email" label="Email" error={errors.email?.message}>
           <Input
             id="email"

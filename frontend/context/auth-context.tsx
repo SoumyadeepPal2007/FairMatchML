@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      throw new Error(err.detail || 'Invalid email or password.')
+      throw new Error(extractErrorMessage(err, 'Invalid email or password.'))
     }
     const data = await res.json().catch(() => {
       throw new Error('Received an invalid response from the server.')
@@ -145,16 +145,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInDemo = useCallback(async (email?: string) => {
     const targetEmail = (email || DEMO_USER.email).trim()
-    const res = await fetch(`${API_BASE}/api/v1/auth/demo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: targetEmail }),
-    })
+    let res: Response
+    try {
+      res = await fetch(`${API_BASE}/api/v1/auth/demo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail }),
+      })
+    } catch {
+      throw new Error(
+        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+      )
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      throw new Error(err.detail || 'Unable to start demo session.')
+      throw new Error(extractErrorMessage(err, 'Unable to start demo session.'))
     }
-    const data = await res.json()
+    const data = await res.json().catch(() => {
+      throw new Error('Received an invalid response from the server.')
+    })
     setToken(data.access_token)
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
