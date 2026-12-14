@@ -37,15 +37,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const httpService: FairMatchService = {
-  analyze(_userId, payload, file) {
-    const body = new FormData()
-    body.append('payload', JSON.stringify(payload))
-    if (file) body.append('resume', file)
-    return request('/api/v1/analyze', { method: 'POST', body })
+  async analyze(_userId, payload, file) {
+    let resumeText = (payload as { resumeText?: string }).resumeText ?? ''
+    if (file) {
+      const form = new FormData()
+      form.append('file', file)
+      const parsed = await request<{ cleaned_text: string }>('/api/v1/resume/parse', {
+        method: 'POST',
+        body: form,
+      })
+      resumeText = parsed.cleaned_text
+    }
+    const jobText = (payload as { jobDescription?: string; jobText?: string }).jobDescription
+      ?? (payload as { jobText?: string }).jobText
+      ?? ''
+    return request('/api/v1/match', {
+      method: 'POST',
+      body: JSON.stringify({ resume_text: resumeText, job_text: jobText }),
+    })
   },
   async getResult(_userId, id) {
     try {
-      return await request(`/api/v1/results/${encodeURIComponent(id)}`)
+      return await request(`/api/v1/explain/${encodeURIComponent(id)}`)
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
