@@ -1,0 +1,25 @@
+
+# Dataset files
+datasets/*.csv
+datasets/*.xlsx
+
+# Model weights and checkpoints
+models/*.bin
+models/*.safetensors
+models/*.pt
+models/*.pth
+models/checkpoint-*/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment
+.venv/
+venv/
+.env
+
+# Training outputs
+outputs/
+runs/
+wandb/
