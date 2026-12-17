@@ -18,3 +18,5 @@ venv/
 .env
 .env.*
 !.env.example
+# Local datasets - excluded from GitHub
+ml/datasets/
