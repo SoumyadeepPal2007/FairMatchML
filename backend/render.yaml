@@ -3,8 +3,15 @@ services:
     name: fairmatchml-backend
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    rootDir: .
+    buildCommand: >-
+      git lfs install &&
+      git lfs pull &&
+      test -f ml/models/fairmatchml_distilbert/model.safetensors &&
+      test $(wc -c < ml/models/fairmatchml_distilbert/model.safetensors) -gt 1000000 ||
+      (echo "ERROR: DistilBERT model.safetensors not retrieved from Git LFS" && exit 1) &&
+      pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v1/health
     envVars:
       - key: ENVIRONMENT
@@ -12,4 +19,8 @@ services:
       - key: LOG_LEVEL
         value: INFO
       - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
         sync: false
