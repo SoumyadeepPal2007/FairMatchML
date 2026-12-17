@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { BookOpen, Code2, FileSearch, GraduationCap, Hammer } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
+import { BookOpen, Calendar, Code2, FileSearch, GraduationCap, Hammer, Sparkles } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DemoBadge } from '@/components/shared/demo-badge'
@@ -33,6 +33,7 @@ export function SkillGapView() {
   const { data: result } = useResult(report?.resultId ?? id)
   const [filter, setFilter] = useState<'all' | MissingSkill['priority']>('all')
   const [progress, setProgress] = useState<Record<string, number>>({})
+  const [roadmapGenerated, setRoadmapGenerated] = useState(false)
 
   if (isLoading) return <Skeleton className="h-96 rounded-xl" />
 
@@ -120,12 +121,19 @@ export function SkillGapView() {
                         <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden="true" /> {meta.label}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="annotation w-20">Importance</span>
-                      <div className="h-1.5 flex-1 rounded-full bg-muted" aria-hidden="true">
-                        <div className="h-full rounded-full bg-brass" style={{ width: `${m.importance * 100}%` }} />
+                    <div className="flex flex-col gap-1.5">
+                      <span className="annotation">Importance</span>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                        <div
+                          className="h-full rounded-full bg-brass transition-all"
+                          style={{ width: `${Math.min(100, Math.max(0, m.importance * 100))}%` }}
+                        />
                       </div>
-                      <span className="w-10 text-right font-mono text-xs text-foreground">{m.importance.toFixed(2)}</span>
+                      <div className="flex justify-end">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {Math.round(Math.min(100, Math.max(0, m.importance * 100)))}%
+                        </span>
+                      </div>
                     </div>
                     <p className="text-sm leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">Why it matters: </span>
@@ -149,41 +157,82 @@ export function SkillGapView() {
             </div>
           </Panel>
 
-          <Panel title="Learning plan" description="Sample resources · update your progress">
-            <ul className="flex flex-col gap-5">
-              {report.recommendations.map((r) => {
-                const Icon = FORMAT_ICON[r.format]
-                const value = progressOf(r)
-                return (
-                  <li key={r.skill} className="flex flex-col gap-2">
-                    <div className="flex items-start gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                        <Icon className="size-4 text-foreground" aria-hidden="true" />
+          <Panel
+            title="Learning roadmap"
+            description="Week-wise plan tailored to your missing skills"
+            actions={
+              roadmapGenerated && report.recommendations.length > 0 ? (
+                <span className="annotation text-brass">{report.recommendations.length} weeks</span>
+              ) : undefined
+            }
+          >
+            {!report.recommendations.length ? (
+              <p className="text-sm text-muted-foreground">No gaps to plan for.</p>
+            ) : !roadmapGenerated ? (
+              <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border bg-muted/40 p-5">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                  <Sparkles className="size-4 text-brass" aria-hidden="true" />
+                  <span>Ready to build your week-wise learning plan</span>
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Generate a structured, week-by-week roadmap covering {report.recommendations.length} priority{' '}
+                  {report.recommendations.length === 1 ? 'skill' : 'skills'} with estimated effort and progress tracking.
+                </p>
+                <Button type="button" onClick={() => setRoadmapGenerated(true)} size="sm">
+                  <Calendar className="mr-2 size-4" aria-hidden="true" />
+                  Generate Roadmap
+                </Button>
+              </div>
+            ) : (
+              <ol className="relative flex flex-col gap-4 border-l border-border pl-5">
+                {report.recommendations.map((r, index) => {
+                  const Icon = FORMAT_ICON[r.format]
+                  const value = progressOf(r)
+                  return (
+                    <li key={r.skill} className="relative rounded-xl border border-border bg-background/60 p-4 transition-colors hover:border-foreground/20">
+                      <span
+                        className={cn(
+                          'absolute -left-[25px] top-5 size-2.5 rounded-full ring-4 ring-card',
+                          value >= 100 ? 'bg-sage' : 'bg-brass',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-medium text-foreground">
+                            Week {index + 1}
+                          </span>
+                          <span className="text-xs text-muted-foreground capitalize">
+                            {r.format} · {r.effort}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                            <Icon className="size-4 text-foreground" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground">{r.resource}</p>
+                            <p className="text-xs text-muted-foreground">{r.skill}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 pt-1">
+                          <Progress value={value} className="flex-1" aria-label={`${r.skill} learning progress`} />
+                          <span className="w-10 text-right font-mono text-xs text-foreground">{value}%</span>
+                          <button
+                            type="button"
+                            onClick={() => setProgress((p) => ({ ...p, [r.skill]: Math.min(100, value + 25) }))}
+                            disabled={value >= 100}
+                            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
+                          >
+                            {value >= 100 ? 'Done' : '+25%'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground">{r.resource}</p>
-                        <p className="text-xs text-muted-foreground capitalize">
-                          {r.skill} · {r.format} · {r.effort}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Progress value={value} className="flex-1" aria-label={`${r.skill} learning progress`} />
-                      <span className="w-10 text-right font-mono text-xs text-foreground">{value}%</span>
-                      <button
-                        type="button"
-                        onClick={() => setProgress((p) => ({ ...p, [r.skill]: Math.min(100, value + 25) }))}
-                        disabled={value >= 100}
-                        className="rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
-                      >
-                        {value >= 100 ? 'Done' : '+25%'}
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-              {!report.recommendations.length && <li className="text-sm text-muted-foreground">No gaps to plan for.</li>}
-            </ul>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
           </Panel>
         </div>
       </div>

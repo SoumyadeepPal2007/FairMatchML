@@ -29,7 +29,7 @@ function ToggleRow({ id, label, description, checked, onChange }: { id: string; 
 export default function SettingsPage() {
   const { user } = useAuth()
   const { theme, setTheme } = useTheme()
-  const [prefs, setPrefs] = useState({ explanations: true, fairnessDefault: true, emailDigest: false })
+  const [prefs, setPrefs] = useState({ explanations: true, fairnessDefault: true })
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -77,23 +77,6 @@ export default function SettingsPage() {
       <Panel title="Analysis preferences" bodyClassName="divide-y divide-border py-1">
         <ToggleRow id="explanations" label="Show evidence explanations" description="Display resume quotes alongside each matched skill." checked={prefs.explanations} onChange={(v) => setPrefs((p) => ({ ...p, explanations: v }))} />
         <ToggleRow id="fairness" label="Suggest a fairness audit" description="Prompt to run counterfactual tests after each analysis." checked={prefs.fairnessDefault} onChange={(v) => setPrefs((p) => ({ ...p, fairnessDefault: v }))} />
-        <ToggleRow id="digest" label="Weekly email digest" description="Not sent in demo mode." checked={prefs.emailDigest} onChange={(v) => setPrefs((p) => ({ ...p, emailDigest: v }))} />
-      </Panel>
-
-      <Panel title="Data connection">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="annotation">API mode</dt>
-            <dd className="mt-1 flex items-center gap-2 text-foreground">
-              <span className={cn('size-2 rounded-full', isLiveApi ? 'bg-sage' : 'bg-brass')} aria-hidden="true" />
-              {isLiveApi ? 'Live FastAPI backend' : 'Mock service (demo)'}
-            </dd>
-          </div>
-          <div>
-            <dt className="annotation">Switch to live</dt>
-            <dd className="mt-1 font-mono text-xs leading-relaxed text-muted-foreground">NEXT_PUBLIC_API_MODE=live + NEXT_PUBLIC_API_BASE_URL</dd>
-          </div>
-        </dl>
       </Panel>
     </div>
   )
