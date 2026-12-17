@@ -1,0 +1,21 @@
+warning: in the working copy of 'backend/app/services/analysis_store.py', LF will be replaced by CRLF the next time Git touches it
+ .gitignore                                    | 20 [32m++++++[m
+ backend/app/api/__init__.py                   |  2 [32m+[m
+ backend/app/api/routes/explain.py             | 14 [32m+++[m[31m-[m
+ backend/app/api/routes/fairness.py            |  5 [32m++[m
+ backend/app/api/routes/match.py               |  7 [32m+[m[31m-[m
+ backend/app/api/routes/skill_gaps.py          | 14 [32m+++[m[31m-[m
+ backend/app/core/config.py                    |  4 [32m++[m
+ backend/app/schemas/fairness.py               |  8 [32m+++[m
+ backend/app/schemas/match.py                  |  4 [32m++[m
+ backend/app/services/analysis_store.py        | 95 [32m++++++++++++++++++++[m[31m------[m
+ backend/app/services/auth_service.py          | 59 [32m+++++++++++++[m[31m---[m
+ backend/app/services/fairness_audit.py        | 98 [32m+++++++++++++++[m[31m------------[m
+ backend/app/services/matcher.py               | 48 [32m++++++++++++[m[31m-[m
+ backend/app/services/skill_extractor.py       |  3 [32m+[m
+ backend/requirements.txt                      |  3 [32m+[m
+ backend/tests/test_e2e_integration.py         |  4 [32m+[m[31m-[m
+ backend/tests/test_explain_and_gaps.py        | 40 [32m+++++++++++[m
+ frontend/components/fairness/fairness-lab.tsx | 40 [32m+++++++[m[31m----[m
+ frontend/lib/api/http-service.ts              | 54 [32m++++++++++++++[m[31m-[m
+ 19 files changed, 423 insertions(+), 99 deletions(-)

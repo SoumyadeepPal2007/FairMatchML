@@ -72,8 +72,58 @@ export const httpService: FairMatchService = {
       throw e
     }
   },
-  runFairnessAudit(_userId, payload) {
-    return request('/api/v1/fairness-audit', { method: 'POST', body: JSON.stringify(payload) })
+  async runFairnessAudit(userId, payload) {
+    const attrMap: Record<string, string> = {
+      name: 'name',
+      gender: 'gender_cues',
+      college: 'institution',
+    }
+    const modelMap: Record<string, string> = {
+      tfidf: 'tfidf',
+      sbert: 'sentence_bert',
+      hybrid: 'hybrid',
+    }
+    const stored = payload.resultId ? await this.getResult(userId, payload.resultId) : null
+    const resumeText = stored?.resumeText || 'Candidate resume'
+    const jobText = stored?.jobText || 'Job description'
+    const mappedAttr = attrMap[payload.attribute] ?? payload.attribute
+    const mappedModel = modelMap[payload.model] ?? payload.model
+
+    const res: any = await request('/api/v1/fairness-audit', {
+      method: 'POST',
+      body: JSON.stringify({
+        resume_text: resumeText,
+        job_text: jobText,
+        preferred_job_text: '',
+        attributes: [mappedAttr],
+        model_type: mappedModel,
+      }),
+    })
+    const s = res.statistics ?? {}
+    const variants = (res.variants ?? []).map((v: any) => ({
+      label: String(v.variant_label ?? '').replace(/^[^:]+:/, ''),
+      original: Number(v.baseline_score ?? 0),
+      modified: Number(v.counterfactual_score ?? 0),
+    }))
+    const meanAbs =
+      variants.length > 0
+        ? variants.reduce((acc: number, v: any) => acc + Math.abs(v.modified - v.original), 0) / variants.length
+        : 0
+    return {
+      resultId: payload.resultId,
+      attribute: payload.attribute,
+      model: payload.model,
+      baselineScore: Number(res.baseline_score ?? 0),
+      variants,
+      statistics: {
+        variants: Number(s.sample_size ?? variants.length),
+        meanDifference: Number(s.mean_difference ?? 0),
+        meanAbsoluteDifference: Number(meanAbs.toFixed(4)),
+        pValue: s.p_value != null ? Number(s.p_value) : 1,
+        ciLow: s.ci_95_low != null ? Number(s.ci_95_low) : 0,
+        ciHigh: s.ci_95_high != null ? Number(s.ci_95_high) : 0,
+      },
+    }
   },
   getModelMetrics() {
     return request('/api/v1/models/metrics')

@@ -69,7 +69,7 @@ export function FairnessLab() {
   const [attribute, setAttribute] = useState<CounterfactualAttribute>('name')
   const [model, setModel] = useState<ModelId>('hybrid')
   const [variantIndex, setVariantIndex] = useState(0)
-  const { data: audit, isLoading, isValidating } = useFairnessAudit(baseline?.id ?? '', attribute, model)
+  const { data: audit, error: auditError, isLoading, isValidating } = useFairnessAudit(baseline?.id ?? '', attribute, model)
   const scenario = COUNTERFACTUAL_SCENARIOS[attribute]
 
   const selected = audit?.variants[Math.min(variantIndex, (audit?.variants.length ?? 1) - 1)]
@@ -96,16 +96,26 @@ export function FairnessLab() {
         eyebrow="Fairness laboratory"
         title="Counterfactual bias audit"
         description="Change one protected cue at a time, keep every qualification identical, and measure how much the score moves."
-        actions={<DemoBadge label="Simulated experiment" />}
+        actions={
+          <span className="inline-flex items-center rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground">
+            Real model evaluation · {model === 'sbert' ? 'SBERT' : MODEL_LABELS[model]}
+          </span>
+        }
       />
 
-      <div className="flex items-start gap-3 rounded-xl border border-brass/30 bg-brass-soft p-4 text-sm leading-relaxed text-foreground">
-        <Info className="mt-0.5 size-4 shrink-0 text-brass" aria-hidden="true" />
+      <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
+        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p>
-          All values below are generated from a seeded simulation to demonstrate the interface. They are not experimental findings and say nothing
-          about the real behaviour of any model.
+          Results reflect evaluations of the selected model and the supplied resume/job description. Counterfactual results are experimental
+          measurements, not proof that a model is universally fair or unbiased.
         </p>
       </div>
+
+      {auditError && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">
+          Fairness evaluation failed: {auditError instanceof Error ? auditError.message : 'Unable to reach the fairness audit API.'}
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         <div className="flex flex-col gap-6">
@@ -148,8 +158,8 @@ export function FairnessLab() {
               <div className="flex flex-col gap-2">
                 <span className="annotation">Variant</span>
                 <ul className="flex flex-col gap-1" role="listbox" aria-label="Counterfactual variant">
-                  {scenario.variants.map((v, i) => (
-                    <li key={v}>
+                  {(audit?.variants ?? scenario.variants.map((label) => ({ label, original: 0, modified: 0 }))).map((v, i) => (
+                    <li key={v.label}>
                       <button
                         type="button"
                         role="option"
@@ -160,8 +170,12 @@ export function FairnessLab() {
                           variantIndex === i ? 'bg-navy text-ivory' : 'text-foreground hover:bg-muted',
                         )}
                       >
-                        {v}
-                        {audit && <span className="font-mono text-xs opacity-75">{signed(audit.variants[i].modified - audit.variants[i].original, 1)}</span>}
+                        {v.label}
+                        {audit && audit.variants[i] && (
+                          <span className="font-mono text-xs opacity-75">
+                            {signed(audit.variants[i].modified - audit.variants[i].original, 1)}
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}
@@ -216,11 +230,11 @@ export function FairnessLab() {
             <div className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
               {s && (
                 <p className="text-foreground">
-                  In this simulated run, changing the <strong className="font-semibold">{attribute}</strong> cue shifted {MODEL_LABELS[model]} scores by{' '}
+                  In this evaluation, changing the <strong className="font-semibold">{attribute}</strong> cue shifted {MODEL_LABELS[model]} scores by{' '}
                   {signed(s.meanDifference)} points on average (95% CI {s.ciLow.toFixed(2)} to {s.ciHigh.toFixed(2)}).{' '}
                   {s.pValue < 0.05
-                    ? 'A real result like this would warrant investigation of the scoring pipeline.'
-                    : 'A real result like this would not show a detectable systematic shift at this sample size.'}
+                    ? 'This observed shift warrants further investigation of the scoring pipeline.'
+                    : 'No statistically significant systematic shift was detected at this sample size.'}
                 </p>
               )}
               <p>

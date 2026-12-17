@@ -1,9 +1,12 @@
 import os
 from functools import lru_cache
+from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
 load_dotenv()
+
+_DEFAULT_DB_PATH = str(Path(__file__).resolve().parents[2] / "data" / "fairmatchml.db")
 
 
 class Settings(BaseModel):
@@ -39,6 +42,7 @@ class Settings(BaseModel):
     jwt_algorithm: str = os.getenv("JWT_ALGORITHM", "HS256")
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
     demo_expire_minutes: int = int(os.getenv("DEMO_EXPIRE_MINUTES", "30"))
+    database_path: str = os.getenv("DATABASE_PATH", _DEFAULT_DB_PATH)
 
 
 @lru_cache

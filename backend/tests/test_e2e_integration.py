@@ -79,8 +79,8 @@ def test_full_registered_user_workflow_sequence() -> None:
     assert analysis_id
 
     # 5. Explain & Skill Gaps
-    assert client.get(f"/api/v1/explain/{analysis_id}").status_code == 200
-    assert client.get(f"/api/v1/skill-gaps/{analysis_id}").status_code == 200
+    assert client.get(f"/api/v1/explain/{analysis_id}", headers=headers).status_code == 200
+    assert client.get(f"/api/v1/skill-gaps/{analysis_id}", headers=headers).status_code == 200
 
     # 6. Fairness Audit & Models
     assert (

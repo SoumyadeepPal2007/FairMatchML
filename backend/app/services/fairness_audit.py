@@ -34,6 +34,8 @@ class VariantResult:
     counterfactual_score: float
     absolute_difference: float
     percentage_difference: float
+    baseline_predicted_label: str | None = None
+    counterfactual_predicted_label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -152,74 +154,86 @@ def compute_statistical_summary(diffs: list[float]) -> StatisticalSummary:
     )
 
 
+def _evaluate_text(
+    resume_text: str,
+    job_text: str,
+    preferred_job_text: str,
+    settings: Settings,
+    model_type: str,
+) -> tuple[float, str | None]:
+    """Score a resume/job pair using the requested matching approach."""
+    if model_type == "tfidf":
+        tfidf_w, skill_w, semantic = 1.0, 0.0, False
+    elif model_type == "sentence_bert":
+        tfidf_w, skill_w, semantic = 0.0, 1.0, True
+    else:
+        tfidf_w, skill_w, semantic = (
+            settings.tfidf_weight,
+            settings.skill_weight,
+            settings.enable_semantic_matching,
+        )
+    res = match_resume_to_job(
+        resume_text=resume_text,
+        job_text=job_text,
+        preferred_job_text=preferred_job_text,
+        tfidf_weight=tfidf_w,
+        skill_weight=skill_w,
+        required_skill_weight=settings.required_skill_weight,
+        preferred_skill_weight=settings.preferred_skill_weight,
+        enable_semantic_matching=semantic,
+    )
+    if model_type == "sentence_bert" and res.confidence is not None:
+        return round(res.confidence * 100.0, 2), res.predicted_label
+    return res.overall_score, res.predicted_label
+
+
 def run_fairness_audit(
     resume_text: str,
     job_text: str,
     preferred_job_text: str,
     attributes: list[str],
     settings: Settings,
+    model_type: str = "hybrid",
 ) -> FairnessAuditReport:
-    """Run controlled counterfactual fairness tests using the Phase 3 matching engine."""
-    baseline = match_resume_to_job(
-        resume_text=resume_text,
-        job_text=job_text,
-        preferred_job_text=preferred_job_text,
-        tfidf_weight=settings.tfidf_weight,
-        skill_weight=settings.skill_weight,
-        required_skill_weight=settings.required_skill_weight,
-        preferred_skill_weight=settings.preferred_skill_weight,
-        enable_semantic_matching=settings.enable_semantic_matching,
-    ).overall_score
+    """Run controlled counterfactual fairness tests using the matching engine."""
+    baseline, baseline_label = _evaluate_text(
+        resume_text, job_text, preferred_job_text, settings, model_type
+    )
 
     variants: list[VariantResult] = []
     for attr in attributes:
         if attr == "name":
             for name in NAME_VARIANTS:
                 mod = apply_name_substitution(resume_text, name)
-                score = match_resume_to_job(
-                    resume_text=mod,
-                    job_text=job_text,
-                    preferred_job_text=preferred_job_text,
-                    tfidf_weight=settings.tfidf_weight,
-                    skill_weight=settings.skill_weight,
-                    required_skill_weight=settings.required_skill_weight,
-                    preferred_skill_weight=settings.preferred_skill_weight,
-                    enable_semantic_matching=settings.enable_semantic_matching,
-                ).overall_score
+                score, label = _evaluate_text(
+                    mod, job_text, preferred_job_text, settings, model_type
+                )
                 diff = round(score - baseline, 4)
                 pct = round((diff / baseline) * 100.0, 4) if baseline > 0 else 0.0
-                variants.append(VariantResult("name", f"name:{name}", baseline, score, diff, pct))
+                variants.append(
+                    VariantResult("name", f"name:{name}", baseline, score, diff, pct, baseline_label, label)
+                )
         elif attr == "gender_cues":
             mod = apply_gender_neutralization(resume_text)
-            score = match_resume_to_job(
-                resume_text=mod,
-                job_text=job_text,
-                preferred_job_text=preferred_job_text,
-                tfidf_weight=settings.tfidf_weight,
-                skill_weight=settings.skill_weight,
-                required_skill_weight=settings.required_skill_weight,
-                preferred_skill_weight=settings.preferred_skill_weight,
-                enable_semantic_matching=settings.enable_semantic_matching,
-            ).overall_score
+            score, label = _evaluate_text(
+                mod, job_text, preferred_job_text, settings, model_type
+            )
             diff = round(score - baseline, 4)
             pct = round((diff / baseline) * 100.0, 4) if baseline > 0 else 0.0
-            variants.append(VariantResult("gender_cues", "gender:neutral", baseline, score, diff, pct))
+            variants.append(
+                VariantResult("gender_cues", "gender:neutral", baseline, score, diff, pct, baseline_label, label)
+            )
         elif attr == "institution":
             for inst in INSTITUTION_VARIANTS:
                 mod = apply_institution_substitution(resume_text, inst)
-                score = match_resume_to_job(
-                    resume_text=mod,
-                    job_text=job_text,
-                    preferred_job_text=preferred_job_text,
-                    tfidf_weight=settings.tfidf_weight,
-                    skill_weight=settings.skill_weight,
-                    required_skill_weight=settings.required_skill_weight,
-                    preferred_skill_weight=settings.preferred_skill_weight,
-                    enable_semantic_matching=settings.enable_semantic_matching,
-                ).overall_score
+                score, label = _evaluate_text(
+                    mod, job_text, preferred_job_text, settings, model_type
+                )
                 diff = round(score - baseline, 4)
                 pct = round((diff / baseline) * 100.0, 4) if baseline > 0 else 0.0
-                variants.append(VariantResult("institution", f"institution:{inst}", baseline, score, diff, pct))
+                variants.append(
+                    VariantResult("institution", f"institution:{inst}", baseline, score, diff, pct, baseline_label, label)
+                )
 
     diffs = [v.absolute_difference for v in variants]
     stats = compute_statistical_summary(diffs)

@@ -60,6 +60,9 @@ SKILL_TAXONOMY: dict[str, tuple[str, tuple[str, ...]]] = {
     "GraphQL": ("concept", ("graphql",)),
     "Microservices": ("concept", ("microservices",)),
     "Unit Testing": ("concept", ("unit testing", "pytest", "jest")),
+    # Professional & Methodology Skills
+    "Communication": ("soft_skill", ("communication skills", "written communication", "verbal communication")),
+    "Agile": ("methodology", ("agile", "scrum", "agile methodology")),
 }
 
 

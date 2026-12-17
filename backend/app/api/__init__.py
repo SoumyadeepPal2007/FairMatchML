@@ -5,6 +5,7 @@ from app.api.routes.demo import router as demo_router
 from app.api.routes.explain import router as explain_router
 from app.api.routes.fairness import router as fairness_router
 from app.api.routes.health import router as health_router
+from app.api.routes.history import router as history_router
 from app.api.routes.job import router as job_router
 from app.api.routes.match import router as match_router
 from app.api.routes.models import router as models_router
@@ -22,3 +23,4 @@ api_router.include_router(fairness_router, prefix="/fairness-audit", tags=["Fair
 api_router.include_router(models_router, prefix="/models", tags=["Models"])
 api_router.include_router(auth_router, prefix="/auth", tags=["Authentication"])
 api_router.include_router(demo_router, prefix="/demo", tags=["Demo"])
+api_router.include_router(history_router, prefix="/history", tags=["History"])

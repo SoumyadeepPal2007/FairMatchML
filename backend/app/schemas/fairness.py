@@ -11,6 +11,10 @@ class FairnessAuditRequest(BaseModel):
         default=["name", "gender_cues", "institution"],
         description="Counterfactual attributes to test",
     )
+    model_type: Literal["tfidf", "sentence_bert", "hybrid"] = Field(
+        default="hybrid",
+        description="Matching approach to evaluate",
+    )
 
     @field_validator("resume_text", "job_text")
     @classmethod
@@ -34,6 +38,8 @@ class VariantResultSchema(BaseModel):
     counterfactual_score: float
     absolute_difference: float
     percentage_difference: float
+    baseline_predicted_label: str | None = None
+    counterfactual_predicted_label: str | None = None
 
 
 class StatisticalSummarySchema(BaseModel):
@@ -50,6 +56,8 @@ class StatisticalSummarySchema(BaseModel):
 
 class FairnessAuditResponse(BaseModel):
     baseline_score: float
+    model_type: str = "hybrid"
+    evaluation_mode: str = "real"
     attributes_tested: list[str]
     variants: list[VariantResultSchema]
     statistics: StatisticalSummarySchema

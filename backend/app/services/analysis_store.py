@@ -1,13 +1,16 @@
+import json
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
+from app.core.database import get_connection, init_db
 from app.services.matcher import MatchResult
+from app.services.skill_extractor import ExtractedSkill
 
 
 @dataclass
 class StoredAnalysis:
-    """Ephemeral in-memory record of a match analysis."""
+    """Persistent record of a match analysis with TTL and optional user ownership."""
 
     analysis_id: str
     match_result: MatchResult
@@ -17,47 +20,95 @@ class StoredAnalysis:
     preferred_skill_weight: float
     resume_sections: dict[str, str] = field(default_factory=dict)
     expires_at: float = 0.0
+    user_id: str | None = None
+
+
+def _serialize_analysis(record: StoredAnalysis) -> str:
+    data = asdict(record)
+    return json.dumps(data)
+
+
+def _deserialize_analysis(payload_json: str) -> StoredAnalysis:
+    data = json.loads(payload_json)
+    mr_data = data["match_result"]
+    mr_data["resume_skills"] = [ExtractedSkill(**s) for s in mr_data.get("resume_skills", [])]
+    mr_data["required_skills"] = [ExtractedSkill(**s) for s in mr_data.get("required_skills", [])]
+    mr_data["preferred_skills"] = [ExtractedSkill(**s) for s in mr_data.get("preferred_skills", [])]
+    data["match_result"] = MatchResult(**mr_data)
+    return StoredAnalysis(**data)
 
 
 class InMemoryAnalysisStore:
-    """Bounded, TTL-expiring in-memory store for temporary match analyses."""
+    """SQLite-backed, TTL-expiring store for match analyses (preserves legacy class name)."""
 
-    def __init__(self, ttl_seconds: int = 1800, max_entries: int = 100) -> None:
+    def __init__(self, ttl_seconds: int = 1800, max_entries: int = 100, db_path: str | None = None) -> None:
         self._ttl_seconds = ttl_seconds
         self._max_entries = max_entries
-        self._store: dict[str, StoredAnalysis] = {}
+        self._db_path = db_path
+        init_db(self._db_path)
 
     def _purge_expired(self) -> None:
         now = time.time()
-        expired_keys = [
-            key for key, item in self._store.items() if item.expires_at <= now
-        ]
-        for key in expired_keys:
-            self._store.pop(key, None)
+        with get_connection(self._db_path) as conn:
+            conn.execute("DELETE FROM analyses WHERE expires_at <= ?", (now,))
+            conn.commit()
 
     def save(self, record: StoredAnalysis) -> str:
-        """Store an analysis temporarily and return its analysis_id."""
+        """Store an analysis and return its analysis_id."""
+        init_db(self._db_path)
         self._purge_expired()
-        if len(self._store) >= self._max_entries:
-            oldest_key = min(
-                self._store, key=lambda k: self._store[k].expires_at
-            )
-            self._store.pop(oldest_key, None)
+        with get_connection(self._db_path) as conn:
+            count_row = conn.execute("SELECT COUNT(*) AS cnt FROM analyses").fetchone()
+            if count_row and count_row["cnt"] >= self._max_entries:
+                oldest = conn.execute(
+                    "SELECT analysis_id FROM analyses ORDER BY expires_at ASC LIMIT 1"
+                ).fetchone()
+                if oldest:
+                    conn.execute("DELETE FROM analyses WHERE analysis_id = ?", (oldest["analysis_id"],))
 
-        analysis_id = record.analysis_id or str(uuid.uuid4())
-        record.analysis_id = analysis_id
-        record.expires_at = time.time() + self._ttl_seconds
-        self._store[analysis_id] = record
+            analysis_id = record.analysis_id or str(uuid.uuid4())
+            record.analysis_id = analysis_id
+            record.expires_at = time.time() + self._ttl_seconds
+            payload_json = _serialize_analysis(record)
+            conn.execute(
+                "INSERT OR REPLACE INTO analyses (analysis_id, user_id, payload_json, expires_at) VALUES (?, ?, ?, ?)",
+                (analysis_id, record.user_id, payload_json, record.expires_at),
+            )
+            conn.commit()
         return analysis_id
 
     def get(self, analysis_id: str) -> StoredAnalysis | None:
         """Retrieve a non-expired analysis by ID, or None if missing/expired."""
+        init_db(self._db_path)
         self._purge_expired()
-        return self._store.get(analysis_id)
+        with get_connection(self._db_path) as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM analyses WHERE analysis_id = ?",
+                (analysis_id,),
+            ).fetchone()
+        if not row:
+            return None
+        return _deserialize_analysis(row["payload_json"])
+
+    def list_by_user(self, user_id: str, newest_first: bool = True) -> list[StoredAnalysis]:
+        """Return all non-expired analyses owned by user_id."""
+        init_db(self._db_path)
+        self._purge_expired()
+        order = "DESC" if newest_first else "ASC"
+        with get_connection(self._db_path) as conn:
+            rows = conn.execute(
+                f"SELECT payload_json FROM analyses WHERE user_id = ? ORDER BY expires_at {order}",
+                (user_id,),
+            ).fetchall()
+        return [_deserialize_analysis(row["payload_json"]) for row in rows]
 
     def delete(self, analysis_id: str) -> bool:
         """Delete an analysis by ID."""
-        return self._store.pop(analysis_id, None) is not None
+        init_db(self._db_path)
+        with get_connection(self._db_path) as conn:
+            cur = conn.execute("DELETE FROM analyses WHERE analysis_id = ?", (analysis_id,))
+            conn.commit()
+            return cur.rowcount > 0
 
 
 analysis_store = InMemoryAnalysisStore()

@@ -19,7 +19,7 @@ router = APIRouter()
 async def match_documents(
     payload: MatchRequest,
     settings: Settings = Depends(get_settings),
-    _: object = Depends(reject_demo_user),
+    current_user: object = Depends(reject_demo_user),
 ) -> MatchResponse:
     """Extract skills and compute an explainable hybrid match score."""
     cleaned_resume = normalize_text(payload.resume_text)
@@ -47,6 +47,7 @@ async def match_documents(
             required_skill_weight=settings.required_skill_weight,
             preferred_skill_weight=settings.preferred_skill_weight,
             resume_sections=resume_sections,
+            user_id=getattr(current_user, "sub", None),
         )
     )
 
@@ -61,6 +62,10 @@ async def match_documents(
         missing_skills=result.missing_skills,
         missing_required_skills=result.missing_required_skills,
         missing_preferred_skills=result.missing_preferred_skills,
+        predicted_class=result.predicted_class,
+        predicted_label=result.predicted_label,
+        confidence=result.confidence,
+        probabilities=result.probabilities or {},
         resume_skills=[
             ExtractedSkillSchema(
                 name=s.name,

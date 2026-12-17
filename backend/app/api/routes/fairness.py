@@ -31,10 +31,13 @@ async def fairness_audit(
         preferred_job_text=normalize_text(payload.preferred_job_text),
         attributes=payload.attributes,
         settings=settings,
+        model_type=payload.model_type,
     )
     s = report.statistics
     return FairnessAuditResponse(
         baseline_score=report.baseline_score,
+        model_type=payload.model_type,
+        evaluation_mode="real",
         attributes_tested=report.attributes_tested,
         variants=[
             VariantResultSchema(
@@ -44,6 +47,8 @@ async def fairness_audit(
                 counterfactual_score=v.counterfactual_score,
                 absolute_difference=v.absolute_difference,
                 percentage_difference=v.percentage_difference,
+                baseline_predicted_label=v.baseline_predicted_label,
+                counterfactual_predicted_label=v.counterfactual_predicted_label,
             )
             for v in report.variants
         ],

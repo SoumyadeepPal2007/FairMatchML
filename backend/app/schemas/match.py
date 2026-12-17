@@ -42,5 +42,9 @@ class MatchResponse(BaseModel):
     missing_required_skills: list[str]
     missing_preferred_skills: list[str]
     resume_skills: list[ExtractedSkillSchema]
+    predicted_class: int | None = None
+    predicted_label: str | None = None
+    confidence: float | None = None
+    probabilities: dict[str, float] = Field(default_factory=dict)
     semantic_similarity: float | None = None
     semantic_model_used: bool = False

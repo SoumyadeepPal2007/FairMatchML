@@ -1,0 +1,20 @@
+# Dataset files
+ml/datasets/
+
+# Model files
+ml/models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment
+.env
+.env.*
+!.env.example

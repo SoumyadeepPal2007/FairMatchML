@@ -1,9 +1,11 @@
+import re
 from dataclasses import dataclass
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.services.skill_extractor import ExtractedSkill, extract_skills
+from app.services.trained_model import predict_match
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,10 @@ class MatchResult:
     resume_skills: list[ExtractedSkill]
     required_skills: list[ExtractedSkill]
     preferred_skills: list[ExtractedSkill]
+    predicted_class: int | None = None
+    predicted_label: str | None = None
+    confidence: float | None = None
+    probabilities: dict[str, float] | None = None
     semantic_similarity: float | None = None
     semantic_model_used: bool = False
 
@@ -55,6 +61,22 @@ def _compute_coverage(
     return round(coverage, 4), matched, missing
 
 
+_PREFERRED_HEADING_RE = re.compile(
+    r"(?im)^[ \t]*(?:preferred(?:\s+(?:skills|qualifications|requirements))?|"
+    r"nice\s+to\s+have|bonus(?:\s+(?:skills|qualifications))?|optional(?:\s+skills)?)\s*:?\s*$"
+)
+
+
+def _split_required_preferred_sections(job_text: str) -> tuple[str, str]:
+    """Split job_text into (required_text, preferred_text) if a preferred heading is present."""
+    match = _PREFERRED_HEADING_RE.search(job_text)
+    if not match:
+        return job_text, ""
+    required_part = job_text[: match.start()].strip()
+    preferred_part = job_text[match.end() :].strip()
+    return (required_part or job_text), preferred_part
+
+
 def match_resume_to_job(
     resume_text: str,
     job_text: str,
@@ -66,9 +88,14 @@ def match_resume_to_job(
     enable_semantic_matching: bool = False,
 ) -> MatchResult:
     """Run skill extraction, TF-IDF similarity, and hybrid scoring."""
+    effective_job_text = job_text
+    effective_preferred_text = preferred_job_text
+    if not effective_preferred_text or not effective_preferred_text.strip():
+        effective_job_text, effective_preferred_text = _split_required_preferred_sections(job_text)
+
     resume_skills = extract_skills(resume_text)
-    required_skills = extract_skills(job_text)
-    preferred_skills = extract_skills(preferred_job_text)
+    required_skills = extract_skills(effective_job_text)
+    preferred_skills = extract_skills(effective_preferred_text)
 
     resume_names = {s.name for s in resume_skills}
     req_cov, req_matched, req_missing = _compute_coverage(resume_names, required_skills)
@@ -107,6 +134,19 @@ def match_resume_to_job(
         semantic_similarity = None
         semantic_model_used = False
 
+    predicted_class: int | None = None
+    predicted_label: str | None = None
+    confidence: float | None = None
+    probabilities: dict[str, float] | None = None
+    try:
+        ml_prediction = predict_match(resume_text, combined_job_text)
+        predicted_class = ml_prediction["predicted_class"]
+        predicted_label = ml_prediction["predicted_label"]
+        confidence = ml_prediction["confidence"]
+        probabilities = ml_prediction["probabilities"]
+    except ValueError:
+        pass
+
     return MatchResult(
         overall_score=overall_score,
         text_similarity=text_similarity,
@@ -120,6 +160,10 @@ def match_resume_to_job(
         resume_skills=resume_skills,
         required_skills=required_skills,
         preferred_skills=preferred_skills,
+        predicted_class=predicted_class,
+        predicted_label=predicted_label,
+        confidence=confidence,
+        probabilities=probabilities,
         semantic_similarity=semantic_similarity,
         semantic_model_used=semantic_model_used,
     )

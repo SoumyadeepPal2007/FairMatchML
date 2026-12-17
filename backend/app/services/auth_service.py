@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import bcrypt
 import jwt
 
+from app.core.database import get_connection, init_db
+
 
 @dataclass
 class UserRecord:
@@ -30,22 +32,40 @@ class TokenPayload:
 
 
 class InMemoryAuthStore:
-    """Lightweight in-memory store for users and revoked JWT IDs."""
+    """SQLite-backed store for users and revoked JWT IDs (preserves legacy class name)."""
 
-    def __init__(self) -> None:
-        self._users_by_email: dict[str, UserRecord] = {}
-        self._revoked_jtis: set[str] = set()
+    def __init__(self, db_path: str | None = None) -> None:
+        self._db_path = db_path
+        init_db(self._db_path)
 
     def clear(self) -> None:
-        self._users_by_email.clear()
-        self._revoked_jtis.clear()
+        init_db(self._db_path)
+        with get_connection(self._db_path) as conn:
+            conn.execute("DELETE FROM users")
+            conn.execute("DELETE FROM revoked_tokens")
+            conn.commit()
 
     def get_user(self, email: str) -> UserRecord | None:
-        return self._users_by_email.get(email.lower())
+        init_db(self._db_path)
+        normalized = email.strip().lower()
+        with get_connection(self._db_path) as conn:
+            row = conn.execute(
+                "SELECT user_id, name, email, password_hash FROM users WHERE email = ?",
+                (normalized,),
+            ).fetchone()
+        if not row:
+            return None
+        return UserRecord(
+            user_id=row["user_id"],
+            name=row["name"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+        )
 
     def create_user(self, name: str, email: str, password: str) -> UserRecord:
+        init_db(self._db_path)
         normalized_email = email.strip().lower()
-        if normalized_email in self._users_by_email:
+        if self.get_user(normalized_email) is not None:
             raise ValueError("An account with this email already exists.")
 
         password_hash = bcrypt.hashpw(
@@ -57,7 +77,12 @@ class InMemoryAuthStore:
             email=normalized_email,
             password_hash=password_hash,
         )
-        self._users_by_email[normalized_email] = user
+        with get_connection(self._db_path) as conn:
+            conn.execute(
+                "INSERT INTO users (user_id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                (user.user_id, user.name, user.email, user.password_hash, time.time()),
+            )
+            conn.commit()
         return user
 
     def authenticate_user(self, email: str, password: str) -> UserRecord | None:
@@ -71,10 +96,22 @@ class InMemoryAuthStore:
         return user
 
     def revoke_token(self, jti: str) -> None:
-        self._revoked_jtis.add(jti)
+        init_db(self._db_path)
+        with get_connection(self._db_path) as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO revoked_tokens (jti, revoked_at) VALUES (?, ?)",
+                (jti, time.time()),
+            )
+            conn.commit()
 
     def is_revoked(self, jti: str) -> bool:
-        return jti in self._revoked_jtis
+        init_db(self._db_path)
+        with get_connection(self._db_path) as conn:
+            row = conn.execute(
+                "SELECT 1 FROM revoked_tokens WHERE jti = ?",
+                (jti,),
+            ).fetchone()
+        return row is not None
 
 
 auth_store = InMemoryAuthStore()

@@ -60,3 +60,43 @@ def test_skill_gaps_endpoint_priorities_and_recommendations() -> None:
 def test_explain_and_skill_gaps_not_found() -> None:
     assert client.get("/api/v1/explain/nonexistent-id").status_code == 404
     assert client.get("/api/v1/skill-gaps/nonexistent-id").status_code == 404
+
+
+def test_skill_gap_preserves_required_preferred_and_professional_skills() -> None:
+    match_response = client.post(
+        "/api/v1/match",
+        json={
+            "resume_text": (
+                "Software Developer with Python, SQL, Git, Docker, and strong "
+                "written communication skills."
+            ),
+            "job_text": (
+                "Required Skills:\n"
+                "Python, SQL, Git, React, and communication skills.\n\n"
+                "Preferred Qualifications:\n"
+                "Docker, AWS, GCP, and Agile."
+            ),
+            "preferred_job_text": "",
+        },
+    )
+    assert match_response.status_code == 200
+    match_data = match_response.json()
+    analysis_id = match_data["analysis_id"]
+
+    assert {"Python", "SQL", "Git", "Communication", "Docker"}.issubset(
+        set(match_data["matched_skills"])
+    )
+    assert "React" in match_data["missing_required_skills"]
+    assert {"AWS", "GCP", "Agile"}.issubset(set(match_data["missing_preferred_skills"]))
+
+    gap_response = client.get(f"/api/v1/skill-gaps/{analysis_id}")
+    assert gap_response.status_code == 200
+    gap_data = gap_response.json()
+
+    missing_req = {item["skill"] for item in gap_data["missing_required"]}
+    missing_pref = {item["skill"] for item in gap_data["missing_preferred"]}
+    rec_skills = {item["skill"] for item in gap_data["recommendations"]}
+
+    assert "React" in missing_req
+    assert {"AWS", "GCP", "Agile"}.issubset(missing_pref)
+    assert {"React", "AWS", "GCP", "Agile"}.issubset(rec_skills)
