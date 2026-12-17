@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: fairmatchml-backend
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: >-
+      if ! command -v git-lfs >/dev/null 2>&1; then
+        echo "git-lfs not found; installing..." &&
+        mkdir -p "$HOME/.local/bin" &&
+        curl -fsSL https://github.com/git-lfs/git-lfs/releases/download/v3.5.1/git-lfs-linux-amd64-v3.5.1.tar.gz | tar -xz -C /tmp &&
+        mv /tmp/git-lfs-3.5.1/git-lfs "$HOME/.local/bin/git-lfs" &&
+        export PATH="$HOME/.local/bin:$PATH";
+      fi &&
+      git lfs install &&
+      git lfs pull &&
+      test -f ml/models/fairmatchml_distilbert/model.safetensors &&
+      test "$(wc -c < ml/models/fairmatchml_distilbert/model.safetensors)" -gt 1000000 ||
+      { echo "ERROR: DistilBERT model.safetensors not retrieved from Git LFS"; exit 1; } &&
+      pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        sync: false
