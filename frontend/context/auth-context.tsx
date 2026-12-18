@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { buildApiUrl, getApiBaseUrl } from '@/lib/api/config'
 import type { EditableProfile, User } from '@/types'
 
 /**
@@ -39,11 +40,8 @@ interface AuthContextValue {
   resetPassword: () => Promise<void>
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:8000'
 const TOKEN_STORAGE_KEY = 'fairmatchml_access_token'
+const AUTH_TIMEOUT_MS = 45000
 
 function extractErrorMessage(body: unknown, fallback: string): string {
   if (!body || typeof body !== 'object') return fallback
@@ -109,16 +107,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password = '') => {
     let res: Response
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS)
     try {
-      res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+      res = await fetch(buildApiUrl('/api/v1/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
+        signal: controller.signal,
       })
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new Error('The backend server took too long to respond (Render cold start). Please try again.')
+      }
       throw new Error(
-        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+        `Unable to reach the backend server at ${getApiBaseUrl()}. Please verify the backend is running and CORS is enabled.`,
       )
+    } finally {
+      clearTimeout(timer)
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
@@ -146,16 +152,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInDemo = useCallback(async (email?: string) => {
     const targetEmail = (email || DEMO_USER.email).trim()
     let res: Response
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS)
     try {
-      res = await fetch(`${API_BASE}/api/v1/auth/demo`, {
+      res = await fetch(buildApiUrl('/api/v1/auth/demo'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: targetEmail }),
+        signal: controller.signal,
       })
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new Error('The backend server took too long to respond (Render cold start). Please try again.')
+      }
       throw new Error(
-        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+        `Unable to reach the backend server at ${getApiBaseUrl()}. Please verify the backend is running and CORS is enabled.`,
       )
+    } finally {
+      clearTimeout(timer)
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
@@ -179,16 +193,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(async (name: string, email: string, password = '') => {
     let res: Response
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS)
     try {
-      res = await fetch(`${API_BASE}/api/v1/auth/signup`, {
+      res = await fetch(buildApiUrl('/api/v1/auth/signup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+        signal: controller.signal,
       })
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new Error('The backend server took too long to respond (Render cold start). Please try again.')
+      }
       throw new Error(
-        `Unable to reach the backend server at ${API_BASE}. Please verify the backend is running and CORS is enabled.`,
+        `Unable to reach the backend server at ${getApiBaseUrl()}. Please verify the backend is running and CORS is enabled.`,
       )
+    } finally {
+      clearTimeout(timer)
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
@@ -215,7 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(() => {
     if (token) {
-      fetch(`${API_BASE}/api/v1/auth/logout`, {
+      fetch(buildApiUrl('/api/v1/auth/logout'), {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {})

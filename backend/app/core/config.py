@@ -24,7 +24,7 @@ class Settings(BaseModel):
         origin.strip()
         for origin in os.getenv(
             "CORS_ORIGINS",
-            "http://localhost:3000,http://localhost:5173,https://v0-fairmatchml.vercel.app",
+            "http://localhost:3000,http://localhost:5173,https://v0-fairmatchml.vercel.app,https://fairmatchml-gamma.vercel.app",
         ).split(",")
         if origin.strip()
     ]

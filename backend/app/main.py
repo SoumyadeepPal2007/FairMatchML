@@ -97,6 +97,10 @@ def create_application() -> FastAPI:
             "message": "FairMatchML API is running.",
         }
 
+    @application.get("/health", tags=["Health"], summary="Root Health Check")
+    async def root_health() -> dict[str, str]:
+        return {"status": "ok"}
+
     application.include_router(api_router, prefix=settings.api_v1_prefix)
     logger.info(
         "Initialized %s v%s (%s)",

@@ -1,13 +1,9 @@
 import type { FairMatchService } from '@/lib/api/types'
 import { mockService } from '@/lib/api/mock-service'
+import { buildApiUrl } from '@/lib/api/config'
 import type { FairnessAuditResult } from '@/types'
 
-/**
- * Typed client for the future FastAPI backend (hosted on Render).
- * Enabled when NEXT_PUBLIC_API_MODE=live and NEXT_PUBLIC_API_BASE_URL is set.
- * No response shapes are assumed beyond the shared FairMatchML types.
- */
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? ''
+const REQUEST_TIMEOUT_MS = 45000
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -35,14 +31,46 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const authHeader: Record<string, string> = token
     ? { Authorization: `Bearer ${token}` }
     : {}
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers:
-      init?.body instanceof FormData
-        ? { ...authHeader, ...init.headers }
-        : { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
-  })
-  if (!response.ok) throw new ApiError(`Request to ${path} failed`, response.status)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetch(buildApiUrl(path), {
+      ...init,
+      signal: init?.signal ?? controller.signal,
+      headers:
+        init?.body instanceof FormData
+          ? { ...authHeader, ...init.headers }
+          : { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(
+        'The backend server took too long to respond (it may be waking up from a cold start). Please try again.',
+        504,
+      )
+    }
+    throw new ApiError(
+      'Unable to reach the backend server. Please check your connection and CORS configuration.',
+      0,
+    )
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    let detail = `Request to ${path} failed (${response.status})`
+    try {
+      const body = await response.json()
+      if (isRecord(body) && typeof body.detail === 'string' && body.detail.trim()) {
+        detail = body.detail
+      }
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new ApiError(detail, response.status)
+  }
   return (await response.json()) as T
 }
 
