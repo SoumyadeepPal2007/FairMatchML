@@ -40,6 +40,14 @@ export default function MethodologyPage() {
             ))}
           </ol>
         </ProseSection>
+ v0/fairmatch-refinement
+
+        <ProseSection id="limitations" label="04 · Limitations" title="What this cannot tell you">
+          <p>Counterfactual tests detect sensitivity to specific cues; they do not prove a system is fair overall.</p>
+          <p>Small numbers of variants have low statistical power. A non-significant result is inconclusive, not exculpatory.</p>
+          <p>Similarity is not suitability. Scores should support, never replace, human judgement.</p>
+        </ProseSection>
+ main
       </div>
     </>
   )

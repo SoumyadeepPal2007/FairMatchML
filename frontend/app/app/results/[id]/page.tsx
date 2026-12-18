@@ -196,7 +196,7 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         </TabsContent>
       </Tabs>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         {[
           { href: `/app/skill-gap?result=${result.id}`, label: 'View Skill Gaps', icon: Target },
           { href: `/app/fairness?result=${result.id}`, label: 'Run Fairness Audit', icon: FlaskConical },
@@ -215,6 +215,7 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         ))}
       </div>
 
+v0/fairmatch-refinement
       <Panel title="Analysis summary" description="A plain-language recap based on the skills and evidence identified in this analysis.">
         <ul className="flex list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-foreground marker:text-brass">
           {summaryItems.map((item) => <li key={item} className="break-words">{item}</li>)}
@@ -222,6 +223,57 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
           The matching score compares resume and job text. It is not a prediction of hiring outcomes.
         </p>
+      <Panel
+        title="Analysis summary"
+        description={`Key takeaways for ${result.jobTitle} at ${result.company}`}
+      >
+        <ul className="flex flex-col gap-3 text-sm leading-relaxed text-foreground">
+          <li className="flex items-start gap-2.5">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
+            <span>
+              <strong className="font-medium">Overall alignment:</strong> {result.overallScore.toFixed(1)}% ({scoreLabel(result.overallScore)}) evaluated with {MODEL_LABELS[result.primaryModel]}.
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
+            <span>
+              <strong className="font-medium">Skill coverage:</strong> {result.matchedSkills.length} of {result.matchedSkills.length + result.missingSkills.length} skills matched ({required.filter((s) => matchedNames.has(s.name)).length} of {required.length} required, {preferred.filter((s) => matchedNames.has(s.name)).length} of {preferred.length} preferred).
+            </span>
+          </li>
+          {result.matchedSkills.length > 0 && (
+            <li className="flex items-start gap-2.5">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-sage" aria-hidden="true" />
+              <span>
+                <strong className="font-medium">Top evidenced skills:</strong>{' '}
+                {[...result.matchedSkills]
+                  .sort((a, b) => b.similarity - a.similarity)
+                  .slice(0, 4)
+                  .map((s) => s.name)
+                  .join(', ')}
+                .
+              </span>
+            </li>
+          )}
+          <li className="flex items-start gap-2.5">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground" aria-hidden="true" />
+            <span>
+              <strong className="font-medium">Priority gaps:</strong>{' '}
+              {result.missingSkills.length > 0
+                ? result.missingSkills
+                    .slice(0, 4)
+                    .map((s) => `${s.name} (${s.requirement})`)
+                    .join(', ')
+                : 'No missing skills detected for this role.'}
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-navy dark:bg-ivory/70" aria-hidden="true" />
+            <span>
+              <strong className="font-medium">Model assessment:</strong> {result.summary}
+            </span>
+          </li>
+        </ul>
+ main
       </Panel>
     </div>
   )

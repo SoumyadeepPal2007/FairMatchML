@@ -3,7 +3,11 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+ v0/fairmatch-refinement
 import { CheckCircle2, FileSearch, Loader2, RefreshCw, Sparkles } from 'lucide-react'
+
+import { BookOpen, Calendar, Code2, FileSearch, GraduationCap, Hammer, Sparkles } from 'lucide-react'
+ main
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -48,9 +52,14 @@ export function SkillGapView() {
   const { data: report, isLoading } = useSkillGaps(id)
   const { data: result } = useResult(report?.resultId ?? id)
   const [filter, setFilter] = useState<'all' | MissingSkill['priority']>('all')
+ v0/fairmatch-refinement
   const [roadmap, setRoadmap] = useState<RoadmapWeek[] | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [roadmapError, setRoadmapError] = useState('')
+
+  const [progress, setProgress] = useState<Record<string, number>>({})
+  const [roadmapGenerated, setRoadmapGenerated] = useState(false)
+ main
 
   if (isLoading) return <Skeleton className="h-96 rounded-xl" />
 
@@ -144,11 +153,27 @@ export function SkillGapView() {
                         <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden="true" /> {meta.label}
                       </span>
                     </div>
+ v0/fairmatch-refinement
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={`${m.name} importance ${Math.round(m.importance * 100)} percent`}>
                         <div className="h-full max-w-full rounded-full bg-brass" style={{ width: `${Math.max(0, Math.min(100, m.importance * 100))}%` }} />
                       </div>
                       <p className="text-right font-mono text-xs text-muted-foreground">Importance: {Math.round(Math.max(0, Math.min(1, m.importance)) * 100)}%</p>
+
+                    <div className="flex flex-col gap-1.5">
+                      <span className="annotation">Importance</span>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                        <div
+                          className="h-full rounded-full bg-brass transition-all"
+                          style={{ width: `${Math.min(100, Math.max(0, m.importance * 100))}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {Math.round(Math.min(100, Math.max(0, m.importance * 100)))}%
+                        </span>
+                      </div>
+ main
                     </div>
                     <p className="break-words text-sm leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">Why it matters: </span>{m.rationale}
@@ -167,6 +192,7 @@ export function SkillGapView() {
             </div>
           </Panel>
 
+ v0/fairmatch-refinement
           <Panel title="Learning plan" description="Build a focused plan from the skills this role asks for.">
             {!roadmap ? (
               <div className="flex flex-col items-start gap-4">
@@ -226,16 +252,91 @@ export function SkillGapView() {
                           </div>
                         )}
                       </article>
+
+          <Panel
+            title="Learning roadmap"
+            description="Week-wise plan tailored to your missing skills"
+            actions={
+              roadmapGenerated && report.recommendations.length > 0 ? (
+                <span className="annotation text-brass">{report.recommendations.length} weeks</span>
+              ) : undefined
+            }
+          >
+            {!report.recommendations.length ? (
+              <p className="text-sm text-muted-foreground">No gaps to plan for.</p>
+            ) : !roadmapGenerated ? (
+              <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border bg-muted/40 p-5">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                  <Sparkles className="size-4 text-brass" aria-hidden="true" />
+                  <span>Ready to build your week-wise learning plan</span>
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Generate a structured, week-by-week roadmap covering {report.recommendations.length} priority{' '}
+                  {report.recommendations.length === 1 ? 'skill' : 'skills'} with estimated effort and progress tracking.
+                </p>
+                <Button type="button" onClick={() => setRoadmapGenerated(true)} size="sm">
+                  <Calendar className="mr-2 size-4" aria-hidden="true" />
+                  Generate Roadmap
+                </Button>
+              </div>
+            ) : (
+              <ol className="relative flex flex-col gap-4 border-l border-border pl-5">
+                {report.recommendations.map((r, index) => {
+                  const Icon = FORMAT_ICON[r.format]
+                  const value = progressOf(r)
+                  return (
+                    <li key={r.skill} className="relative rounded-xl border border-border bg-background/60 p-4 transition-colors hover:border-foreground/20">
+                      <span
+                        className={cn(
+                          'absolute -left-[25px] top-5 size-2.5 rounded-full ring-4 ring-card',
+                          value >= 100 ? 'bg-sage' : 'bg-brass',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-medium text-foreground">
+                            Week {index + 1}
+                          </span>
+                          <span className="text-xs text-muted-foreground capitalize">
+                            {r.format} · {r.effort}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                            <Icon className="size-4 text-foreground" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground">{r.resource}</p>
+                            <p className="text-xs text-muted-foreground">{r.skill}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 pt-1">
+                          <Progress value={value} className="flex-1" aria-label={`${r.skill} learning progress`} />
+                          <span className="w-10 text-right font-mono text-xs text-foreground">{value}%</span>
+                          <button
+                            type="button"
+                            onClick={() => setProgress((p) => ({ ...p, [r.skill]: Math.min(100, value + 25) }))}
+                            disabled={value >= 100}
+                            className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
+                          >
+                            {value >= 100 ? 'Done' : '+25%'}
+                          </button>
+                        </div>
+                      </div>
+main
                     </li>
                   )
                 })}
               </ol>
+ v0/fairmatch-refinement
             ) : (
               <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4">
                 <div className="flex items-center gap-2 font-medium text-foreground"><CheckCircle2 className="size-4 text-sage" /> No missing skills found</div>
                 <p className="text-sm leading-relaxed text-muted-foreground">This analysis did not identify skill gaps. Use the four-week review plan to strengthen and clearly present relevant evidence.</p>
                 <Button variant="outline" size="sm" className="w-fit gap-2" onClick={() => setRoadmap(null)}><RefreshCw className="size-4" /> Rebuild plan</Button>
               </div>
+main
             )}
           </Panel>
         </div>
