@@ -215,14 +215,6 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         ))}
       </div>
 
-v0/fairmatch-refinement
-      <Panel title="Analysis summary" description="A plain-language recap based on the skills and evidence identified in this analysis.">
-        <ul className="flex list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-foreground marker:text-brass">
-          {summaryItems.map((item) => <li key={item} className="break-words">{item}</li>)}
-        </ul>
-        <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-          The matching score compares resume and job text. It is not a prediction of hiring outcomes.
-        </p>
       <Panel
         title="Analysis summary"
         description={`Key takeaways for ${result.jobTitle} at ${result.company}`}
@@ -273,7 +265,6 @@ v0/fairmatch-refinement
             </span>
           </li>
         </ul>
- main
       </Panel>
     </div>
   )

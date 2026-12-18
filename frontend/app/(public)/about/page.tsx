@@ -29,11 +29,6 @@ export default function AboutPage() {
         description="FairMatchML is a research prototype exploring how lexical and semantic models can match resumes to jobs transparently — and how to test them for bias."
       />
       <div className="mx-auto max-w-7xl px-5 md:px-8">
- v0/fairmatch-refinement
-        <ProseSection label="Motivation" title="Opaque screening tools erode trust">
-          <blockquote className="flex flex-col gap-4 border-l-2 border-brass pl-5 text-pretty text-lg leading-relaxed text-foreground">
-            <p>“A clearer resume can help the right opportunity find you.”</p>
-            <p>“Every skill you build opens another door.”</p>
 
         <ProseSection label="Motivation" title="Words for the journey">
           <blockquote className="rounded-xl border border-border bg-card p-5 text-base italic leading-relaxed text-foreground">
@@ -41,7 +36,6 @@ export default function AboutPage() {
           </blockquote>
           <blockquote className="rounded-xl border border-border bg-card p-5 text-base italic leading-relaxed text-foreground">
             “Opportunities don&apos;t happen by chance; they open when preparation meets clarity on the page.”
-main
           </blockquote>
         </ProseSection>
         <ProseSection label="Principles" title="Three commitments">
