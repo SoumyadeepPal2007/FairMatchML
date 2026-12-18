@@ -83,17 +83,6 @@ export function Hero() {
               </div>
             </div>
           </div>
-
-          <div className="order-3 hidden flex-col gap-3 pt-8 lg:flex">
-            <p className="annotation">[Models · FM-2026]</p>
-            <ul className="flex flex-col gap-1 text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-              <li>TF-IDF lexical</li>
-              <li>Sentence-BERT semantic</li>
-              <li>Hybrid weighted</li>
-              <li>Counterfactual audit</li>
-            </ul>
-            <div className="my-2 h-px w-full bg-border" />
-          </div>
         </div>
       </div>
     </section>

@@ -70,6 +70,20 @@ export function CtaSection() {
             Try the demo account
           </Link>
         </div>
+        <div className="mt-4 grid w-full max-w-lg grid-cols-1 gap-6 border-t border-border pt-8 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium tracking-[0.14em] text-foreground uppercase">SUBHASIS ROY</p>
+            <a href="mailto:roysubhasis32@gmail.com" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              roysubhasis32@gmail.com
+            </a>
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium tracking-[0.14em] text-foreground uppercase">SOUMYADEEP PAL</p>
+            <a href="mailto:soumyadeepp269@gmail.com" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              soumyadeepp269@gmail.com
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   )

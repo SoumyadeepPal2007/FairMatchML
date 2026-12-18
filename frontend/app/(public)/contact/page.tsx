@@ -15,11 +15,18 @@ export default function ContactPage() {
         <dl className="flex flex-col gap-6 text-sm">
           <div>
             <dt className="annotation">Email</dt>
-            <dd className="mt-1 text-foreground">research@fairmatchml.dev</dd>
+            <dd className="mt-1 flex flex-col gap-1 text-foreground">
+              <a href="mailto:roysubhasis32@gmail.com" className="underline-offset-4 hover:underline">
+                roysubhasis32@gmail.com
+              </a>
+              <a href="mailto:soumyadeepp269@gmail.com" className="underline-offset-4 hover:underline">
+                soumyadeepp269@gmail.com
+              </a>
+            </dd>
           </div>
           <div>
             <dt className="annotation">Response time</dt>
-            <dd className="mt-1 text-foreground">Usually within two working days</dd>
+            <dd className="mt-1 text-foreground">Within 7 working days.</dd>
           </div>
           <div>
             <dt className="annotation">Note</dt>

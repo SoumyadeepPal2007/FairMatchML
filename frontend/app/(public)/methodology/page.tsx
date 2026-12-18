@@ -40,14 +40,19 @@ export default function MethodologyPage() {
             ))}
           </ol>
         </ProseSection>
- v0/fairmatch-refinement
-
-        <ProseSection id="limitations" label="04 · Limitations" title="What this cannot tell you">
-          <p>Counterfactual tests detect sensitivity to specific cues; they do not prove a system is fair overall.</p>
-          <p>Small numbers of variants have low statistical power. A non-significant result is inconclusive, not exculpatory.</p>
-          <p>Similarity is not suitability. Scores should support, never replace, human judgement.</p>
+        <ProseSection id="limitations" label="Limitations" title="What this cannot tell you">
+          <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm leading-relaxed text-foreground">
+            <li>
+              Counterfactual tests show whether changing certain personal details changes a score. They do not prove that the entire system is fair.
+            </li>
+            <li>
+              Small test samples may not provide enough information. A result showing no clear bias does not necessarily mean that no bias exists.
+            </li>
+            <li>
+              A high similarity score does not guarantee that someone is suitable for a job. Scores should support human decisions, not replace human judgement.
+            </li>
+          </ol>
         </ProseSection>
- main
       </div>
     </>
   )
