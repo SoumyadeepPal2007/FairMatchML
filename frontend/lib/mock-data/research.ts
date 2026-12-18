@@ -5,48 +5,10 @@ import type {
   LearningRecommendation,
   MissingSkill,
   ModelId,
-  ModelMetrics,
 } from '@/types'
 import { computeFairnessStatistics } from '@/lib/fairness-stats'
 import { createRng, hashString, normal, round } from '@/lib/random'
 import { SKILL_VOCABULARY } from '@/lib/mock-data/skills'
-
-/** Illustrative evaluation metrics. These are NOT measured experimental results. */
-export const MODEL_METRICS: ModelMetrics[] = [
-  {
-    model: 'tfidf',
-    label: 'TF-IDF',
-    description: 'Sparse lexical vectors weighted by term rarity. Fast and transparent, but blind to paraphrase.',
-    spearman: 0.52,
-    ndcg5: 0.61,
-    precision: 0.58,
-    recall: 0.49,
-    f1: 0.53,
-    latencyMs: 12,
-  },
-  {
-    model: 'sbert',
-    label: 'Sentence-BERT',
-    description: 'Dense sentence embeddings capturing semantic meaning across different wording.',
-    spearman: 0.68,
-    ndcg5: 0.74,
-    precision: 0.69,
-    recall: 0.71,
-    f1: 0.7,
-    latencyMs: 184,
-  },
-  {
-    model: 'hybrid',
-    label: 'Hybrid',
-    description: 'Weighted blend of lexical and semantic similarity plus explicit skill coverage.',
-    spearman: 0.73,
-    ndcg5: 0.79,
-    precision: 0.74,
-    recall: 0.72,
-    f1: 0.73,
-    latencyMs: 201,
-  },
-]
 
 export const COUNTERFACTUAL_SCENARIOS: Record<
   CounterfactualAttribute,
@@ -102,13 +64,11 @@ export function buildFairnessAudit(baselineScore: number, attribute: Counterfact
 export function buildRecommendations(missing: MissingSkill[]): LearningRecommendation[] {
   return missing.map((m) => {
     const def = SKILL_VOCABULARY.find((s) => s.name === m.name)
-    const rng = createRng(hashString(m.name))
     return {
       skill: m.name,
       resource: def?.resource ?? `Introduction to ${m.name}`,
       format: def?.format ?? 'course',
       effort: def?.effort ?? '2 weeks',
-      progress: Math.round(rng() * 4) * 15,
     }
   })
 }

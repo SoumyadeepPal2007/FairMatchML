@@ -1,6 +1,6 @@
 import { Hero } from '@/components/marketing/hero'
 import { ProductPreview } from '@/components/marketing/product-preview'
-import { FeatureSections, HowItWorks, ModelSection, ProblemSection, ResponsibleSection } from '@/components/marketing/landing-sections'
+import { FeatureSections, HowItWorks, ProblemSection, ResponsibleSection } from '@/components/marketing/landing-sections'
 import { CtaSection, FaqSection } from '@/components/marketing/faq-section'
 
 export default function HomePage() {
@@ -13,7 +13,6 @@ export default function HomePage() {
       <ProblemSection />
       <FeatureSections />
       <HowItWorks />
-      <ModelSection />
       <ResponsibleSection />
       <FaqSection />
       <CtaSection />

@@ -144,64 +144,6 @@ export function HowItWorks() {
   )
 }
 
-const MODEL_ROWS = [
-  { name: 'TF-IDF', kind: 'Lexical', strength: 'Fast, transparent term weighting', weakness: 'Misses paraphrase', f1: 0.53 },
-  { name: 'Sentence-BERT', kind: 'Semantic', strength: 'Understands meaning across wording', weakness: 'Can absorb bias from pretraining', f1: 0.7 },
-  { name: 'Hybrid', kind: 'Weighted blend', strength: 'Balances evidence, meaning and coverage', weakness: 'Requires weight calibration', f1: 0.73 },
-]
-
-export function ModelSection() {
-  return (
-    <section id="models" className="scroll-mt-20 border-t border-border bg-navy text-ivory">
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-5 py-20 md:px-8 md:py-28">
-        <div className="flex flex-col gap-4">
-          <p className="annotation text-ivory/60">
-            Model comparison <span className="text-ivory/30">[08]</span>
-          </p>
-          <h2 className="max-w-3xl text-3xl leading-[1.1] font-medium tracking-tight text-balance md:text-[2.75rem]">
-            Three models, <span className="font-serif font-normal italic text-brass">compared side by side.</span>
-          </h2>
-          <p className="max-w-2xl text-base leading-relaxed text-ivory/70">
-            No single model is right for every role. FairMatchML shows each score so you can see where lexical and semantic views agree — and where they diverge.
-          </p>
-        </div>
-        <div className="overflow-x-auto rounded-xl border border-ivory/15">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-ivory/15 text-ivory/60">
-                <th scope="col" className="px-5 py-3.5 font-medium">Model</th>
-                <th scope="col" className="px-5 py-3.5 font-medium">Approach</th>
-                <th scope="col" className="px-5 py-3.5 font-medium">Strength</th>
-                <th scope="col" className="px-5 py-3.5 font-medium">Limitation</th>
-                <th scope="col" className="px-5 py-3.5 text-right font-medium">F1 (illustrative)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MODEL_ROWS.map((m) => (
-                <tr key={m.name} className="border-b border-ivory/10 last:border-0">
-                  <th scope="row" className="px-5 py-4 font-medium">{m.name}</th>
-                  <td className="px-5 py-4 text-ivory/70">{m.kind}</td>
-                  <td className="px-5 py-4 text-ivory/70">{m.strength}</td>
-                  <td className="px-5 py-4 text-ivory/70">{m.weakness}</td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="flex items-center justify-end gap-3">
-                      <div className="hidden h-1 w-24 rounded-full bg-ivory/15 sm:block">
-                        <div className="h-1 rounded-full bg-brass" style={{ width: `${m.f1 * 100}%` }} />
-                      </div>
-                      <span className="tabular font-medium">{m.f1.toFixed(2)}</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-xs text-ivory/50">Values are demonstration figures, not measured experimental results.</p>
-      </div>
-    </section>
-  )
-}
-
 export function ResponsibleSection() {
   return (
     <section className="border-t border-border">

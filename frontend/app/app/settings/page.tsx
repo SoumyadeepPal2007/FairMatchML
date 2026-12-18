@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Switch } from '@/components/ui/switch'
 import { PageHeader, Panel } from '@/components/shared/page-header'
 import { useAuth } from '@/context/auth-context'
-import { isLiveApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const THEMES = ['light', 'dark', 'system'] as const

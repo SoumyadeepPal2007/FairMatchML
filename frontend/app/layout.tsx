@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s · FairMatchML',
   },
   description:
-    'Explainable resume–job matching. Understand relevance beyond keywords, identify skill gaps, compare NLP models and audit results with counterfactual fairness experiments.',
+    'Explainable resume–job matching. Understand relevance beyond keywords, identify skill gaps, and review results with counterfactual fairness experiments.',
   generator: 'v0.app',
   icons: {
     icon: [

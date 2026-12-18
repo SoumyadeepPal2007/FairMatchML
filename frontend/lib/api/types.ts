@@ -4,7 +4,6 @@ import type {
   FairnessAuditRequest,
   FairnessAuditResult,
   HistoryEntry,
-  ModelMetrics,
   SkillGapReport,
 } from '@/types'
 
@@ -21,9 +20,6 @@ export interface FairMatchService {
   getSkillGaps(userId: string, id: string): Promise<SkillGapReport | null>
   /** POST /api/v1/fairness-audit */
   runFairnessAudit(userId: string, request: FairnessAuditRequest): Promise<FairnessAuditResult>
-  /** GET /api/v1/models/metrics */
-  getModelMetrics(): Promise<ModelMetrics[]>
-
   /** Session-only helpers (kept client-side for now). */
   listHistory(userId: string): Promise<HistoryEntry[]>
   deleteHistoryEntry(userId: string, id: string): Promise<void>

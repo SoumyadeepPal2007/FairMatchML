@@ -19,8 +19,6 @@ export const useSkillGaps = (id: string) => {
   return useSWR(userId ? ['skill-gaps', userId, id] : null, () => api.getSkillGaps(userId!, id), opts)
 }
 
-export const useModelMetrics = () => useSWR('model-metrics', () => api.getModelMetrics(), opts)
-
 export const useHistory = () => {
   const { user } = useAuth()
   const userId = user?.id

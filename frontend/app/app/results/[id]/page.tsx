@@ -48,6 +48,32 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
   const required = [...result.matchedSkills.filter((s) => s.requirement === 'required'), ...result.missingSkills.filter((s) => s.requirement === 'required')]
   const preferred = [...result.matchedSkills.filter((s) => s.requirement === 'preferred'), ...result.missingSkills.filter((s) => s.requirement === 'preferred')]
   const matchedNames = new Set(result.matchedSkills.map((s) => s.name))
+  const matchedSkillNames = result.matchedSkills.map((skill) => skill.name)
+  const requiredGaps = result.missingSkills.filter((skill) => skill.requirement === 'required').map((skill) => skill.name)
+  const preferredGaps = result.missingSkills.filter((skill) => skill.requirement === 'preferred').map((skill) => skill.name)
+  const strongestEvidence = result.matchedSkills
+    .filter((skill) => skill.evidence.trim())
+    .slice(0, 2)
+    .map((skill) => `${skill.name}: “${skill.evidence}”`)
+  const focusSkills = requiredGaps.length ? requiredGaps : matchedSkillNames.slice(0, 3)
+  const focusRecommendation = focusSkills.length ? `evidence for ${focusSkills.join(', ')}` : 'your clearest role-related evidence'
+
+  const summaryItems = [
+    `Overall alignment: ${scoreLabel(result.overallScore)} (${result.overallScore.toFixed(1)}%). This score reflects text similarity between your resume and the ${result.jobTitle} role at ${result.company}.`,
+    matchedSkillNames.length
+      ? `Strong matches: your resume shows ${matchedSkillNames.join(', ')}.`
+      : 'Strong matches: no listed job skills were clearly supported by the resume text.',
+    strongestEvidence.length
+      ? `Relevant experience and qualifications found in your resume: ${strongestEvidence.join(' ')}`
+      : 'Relevant experience and qualifications: add clear examples of role-related work, training, or certifications so they can be assessed.',
+    preferredGaps.length
+      ? `Preferred skills not clearly shown: ${preferredGaps.join(', ')}. Add them only if you have genuine experience or training in them.`
+      : 'Preferred skills: no preferred-skill gaps were identified from the available analysis.',
+    requiredGaps.length
+      ? `Improvement areas: the required skills ${requiredGaps.join(', ')} were not clearly evidenced. If you have related experience, make it easier to find.`
+      : 'Improvement areas: no required-skill gaps were identified; make your strongest role-related evidence easy to scan.',
+    `Resume suggestions for this role: align your headline with “${result.jobTitle},” place ${focusRecommendation} near the top, and describe real achievements with clear outcomes${preferredGaps.length ? `. Include ${preferredGaps.join(', ')} only if you have genuine experience or training in them` : ''}.`,
+  ]
 
   return (
     <div className="flex flex-col gap-8">
@@ -189,6 +215,14 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         ))}
       </div>
 
+v0/fairmatch-refinement
+      <Panel title="Analysis summary" description="A plain-language recap based on the skills and evidence identified in this analysis.">
+        <ul className="flex list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-foreground marker:text-brass">
+          {summaryItems.map((item) => <li key={item} className="break-words">{item}</li>)}
+        </ul>
+        <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+          The matching score compares resume and job text. It is not a prediction of hiring outcomes.
+        </p>
       <Panel
         title="Analysis summary"
         description={`Key takeaways for ${result.jobTitle} at ${result.company}`}
@@ -239,6 +273,7 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
             </span>
           </li>
         </ul>
+ main
       </Panel>
     </div>
   )

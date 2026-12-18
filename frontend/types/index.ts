@@ -82,7 +82,6 @@ export interface LearningRecommendation {
   resource: string
   format: 'course' | 'project' | 'reading' | 'practice'
   effort: string
-  progress: number
 }
 
 export interface SkillGapReport {
@@ -123,19 +122,7 @@ export interface FairnessAuditResult {
   baselineScore: number
   variants: CounterfactualVariant[]
   statistics: FairnessStatistics
-  isDemo: true
-}
-
-export interface ModelMetrics {
-  model: ModelId
-  label: string
-  description: string
-  spearman: number
-  ndcg5: number
-  precision: number
-  recall: number
-  f1: number
-  latencyMs: number
+  isDemo: boolean
 }
 
 export interface HistoryEntry {

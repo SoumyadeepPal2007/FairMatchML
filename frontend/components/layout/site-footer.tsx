@@ -7,7 +7,6 @@ const COLUMNS = [
     links: [
       { href: '/#product', label: 'Overview' },
       { href: '/#how-it-works', label: 'How it works' },
-      { href: '/#models', label: 'Model comparison' },
       { href: '/login', label: 'Demo access' },
     ],
   },
@@ -15,8 +14,6 @@ const COLUMNS = [
     title: 'Research',
     links: [
       { href: '/methodology', label: 'Methodology' },
-      { href: '/methodology#fairness', label: 'Counterfactual testing' },
-      { href: '/methodology#limitations', label: 'Limitations' },
     ],
   },
   {
