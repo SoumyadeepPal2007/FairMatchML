@@ -45,8 +45,8 @@ export function Hero() {
               <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
                 Counterfactual experiments probe how names, gender cues and colleges move a score.
               </p>
-              <Link href="/methodology#fairness" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
-                See the lab <ArrowUpRight className="size-3" aria-hidden="true" />
+              <Link href="/app/fairness" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                Open Fairness Lab <ArrowUpRight className="size-3" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -93,9 +93,6 @@ export function Hero() {
               <li>Counterfactual audit</li>
             </ul>
             <div className="my-2 h-px w-full bg-border" />
-            <Link href="/#models" className="annotation inline-flex items-center gap-1 text-foreground">
-              Compare models <Plus className="size-3" aria-hidden="true" />
-            </Link>
           </div>
         </div>
       </div>

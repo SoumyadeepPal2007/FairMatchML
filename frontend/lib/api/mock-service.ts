@@ -1,6 +1,6 @@
 import type { FairMatchService } from '@/lib/api/types'
 import { sessionStore } from '@/lib/mock-data/session-store'
-import { buildFairnessAudit, buildRecommendations, MODEL_METRICS } from '@/lib/mock-data/research'
+import { buildFairnessAudit, buildRecommendations } from '@/lib/mock-data/research'
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -29,10 +29,6 @@ export const mockService: FairMatchService = {
     const result = sessionStore.getResult(userId, resultId) ?? sessionStore.latestResult(userId)
     const baseline = result?.modelScores.find((score) => score.model === model)?.score ?? 78.4
     return buildFairnessAudit(baseline, attribute, model)
-  },
-  async getModelMetrics() {
-    await delay(250)
-    return MODEL_METRICS
   },
   async listHistory(userId) {
     await delay(200)

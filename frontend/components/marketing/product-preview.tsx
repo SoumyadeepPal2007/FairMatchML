@@ -1,4 +1,4 @@
-import { BarChart3, FileSearch, FlaskConical, GitCompareArrows, History, LayoutGrid, Target } from 'lucide-react'
+import { BarChart3, FileSearch, FlaskConical, History, LayoutGrid, Target } from 'lucide-react'
 import { MatchScore } from '@/components/shared/match-score'
 import { SkillBadge } from '@/components/shared/skill-badge'
 
@@ -7,14 +7,7 @@ const NAV = [
   { icon: FileSearch, label: 'Analyze Resume', active: true },
   { icon: Target, label: 'Skill Gap' },
   { icon: FlaskConical, label: 'Fairness Lab' },
-  { icon: GitCompareArrows, label: 'Models' },
   { icon: History, label: 'History' },
-]
-
-const MODELS = [
-  { label: 'TF-IDF', score: 66.9 },
-  { label: 'Sentence-BERT', score: 81.2 },
-  { label: 'Hybrid', score: 78.4 },
 ]
 
 /** Static, decorative replica of the results screen for the landing page. */
@@ -56,17 +49,6 @@ export function ProductPreview() {
                 <MatchScore score={78.4} size={168} stroke={10} />
               </div>
               <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-3 gap-3">
-                  {MODELS.map((m) => (
-                    <div key={m.label} className="rounded-lg border border-border bg-card p-3">
-                      <p className="truncate text-[0.6875rem] text-muted-foreground">{m.label}</p>
-                      <p className="tabular text-lg font-semibold text-foreground md:text-xl">{m.score}%</p>
-                      <div className="mt-2 h-1 rounded-full bg-muted">
-                        <div className="h-1 rounded-full bg-sage" style={{ width: `${m.score}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
                 <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-3">
                   <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                     <BarChart3 className="size-3.5 text-muted-foreground" aria-hidden="true" /> Skills

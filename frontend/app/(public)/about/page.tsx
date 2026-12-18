@@ -30,11 +30,10 @@ export default function AboutPage() {
       />
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <ProseSection label="Motivation" title="Opaque screening tools erode trust">
-          <p>
-            Automated resume screening is widespread, yet candidates and recruiters rarely see why a score was produced. When a model cannot explain
-            itself, its mistakes — and its biases — remain invisible.
-          </p>
-          <p>FairMatchML combines interpretable TF-IDF matching with Sentence-BERT embeddings, then exposes the evidence behind each decision.</p>
+          <blockquote className="flex flex-col gap-4 border-l-2 border-brass pl-5 text-pretty text-lg leading-relaxed text-foreground">
+            <p>“A clearer resume can help the right opportunity find you.”</p>
+            <p>“Every skill you build opens another door.”</p>
+          </blockquote>
         </ProseSection>
         <ProseSection label="Principles" title="Three commitments">
           <ul className="grid gap-4 md:grid-cols-3">

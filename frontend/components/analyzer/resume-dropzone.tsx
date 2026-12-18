@@ -32,10 +32,6 @@ export function ResumeDropzone({ value, onChange, error }: Props) {
     if (timer.current) clearInterval(timer.current)
   }, [])
 
-  useEffect(() => {
-    if (value && !value.file) setProgress(100)
-  }, [value])
-
   const simulateUpload = (file: ResumeFile) => {
     if (timer.current) clearInterval(timer.current)
     setProgress(0)
@@ -85,7 +81,8 @@ export function ResumeDropzone({ value, onChange, error }: Props) {
   }
 
   const message = rejection ?? error
-  const uploading = value && progress < 100
+  const displayedProgress = value && !value.file ? 100 : progress
+  const uploading = value && displayedProgress < 100
 
   if (value) {
     return (
@@ -97,7 +94,7 @@ export function ResumeDropzone({ value, onChange, error }: Props) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">{value.name}</p>
             <p className="text-xs text-muted-foreground">
-              {formatBytes(value.size)} · {uploading ? `Uploading ${Math.round(progress)}%` : 'Ready for analysis'}
+              {formatBytes(value.size)} · {uploading ? `Uploading ${Math.round(displayedProgress)}%` : 'Ready for analysis'}
             </p>
           </div>
           {!uploading && <CheckCircle2 className="size-5 text-sage" aria-label="Upload complete" />}
@@ -105,7 +102,7 @@ export function ResumeDropzone({ value, onChange, error }: Props) {
             <X className="size-4" />
           </Button>
         </div>
-        <Progress value={progress} aria-label="Upload progress" />
+        <Progress value={displayedProgress} aria-label="Upload progress" />
         <p className="text-xs text-muted-foreground">Files stay in your browser during this demo — nothing is uploaded to a server.</p>
       </div>
     )

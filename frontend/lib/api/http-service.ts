@@ -1,5 +1,6 @@
 import type { FairMatchService } from '@/lib/api/types'
 import { mockService } from '@/lib/api/mock-service'
+import type { FairnessAuditResult } from '@/types'
 
 /**
  * Typed client for the future FastAPI backend (hosted on Render).
@@ -7,6 +8,15 @@ import { mockService } from '@/lib/api/mock-service'
  * No response shapes are assumed beyond the shared FairMatchML types.
  */
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? ''
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function numberOr(value: unknown, fallback: number): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
 
 export class ApiError extends Error {
   constructor(
@@ -38,7 +48,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const httpService: FairMatchService = {
   async analyze(_userId, payload, file) {
-    let resumeText = (payload as { resumeText?: string }).resumeText ?? ''
+    let resumeText = ''
     if (file) {
       const form = new FormData()
       form.append('file', file)
@@ -48,9 +58,7 @@ export const httpService: FairMatchService = {
       })
       resumeText = parsed.cleaned_text
     }
-    const jobText = (payload as { jobDescription?: string; jobText?: string }).jobDescription
-      ?? (payload as { jobText?: string }).jobText
-      ?? ''
+    const jobText = payload.jobDescription
     return request('/api/v1/match', {
       method: 'POST',
       body: JSON.stringify({ resume_text: resumeText, job_text: jobText }),
@@ -83,50 +91,52 @@ export const httpService: FairMatchService = {
       sbert: 'sentence_bert',
       hybrid: 'hybrid',
     }
-    const stored = payload.resultId ? await this.getResult(userId, payload.resultId) : null
-    const resumeText = stored?.resumeText || 'Candidate resume'
-    const jobText = stored?.jobText || 'Job description'
     const mappedAttr = attrMap[payload.attribute] ?? payload.attribute
     const mappedModel = modelMap[payload.model] ?? payload.model
 
-    const res: any = await request('/api/v1/fairness-audit', {
+    const response = await request<unknown>('/api/v1/fairness-audit', {
       method: 'POST',
       body: JSON.stringify({
-        resume_text: resumeText,
-        job_text: jobText,
+        resume_text: 'Candidate resume',
+        job_text: 'Job description',
         preferred_job_text: '',
         attributes: [mappedAttr],
         model_type: mappedModel,
       }),
     })
-    const s = res.statistics ?? {}
-    const variants = (res.variants ?? []).map((v: any) => ({
-      label: String(v.variant_label ?? '').replace(/^[^:]+:/, ''),
-      original: Number(v.baseline_score ?? 0),
-      modified: Number(v.counterfactual_score ?? 0),
-    }))
-    const meanAbs =
-      variants.length > 0
-        ? variants.reduce((acc: number, v: any) => acc + Math.abs(v.modified - v.original), 0) / variants.length
-        : 0
-    return {
-      resultId: payload.resultId,
+    if (!isRecord(response)) throw new ApiError('Invalid fairness audit response', 502)
+
+    const statistics = isRecord(response.statistics) ? response.statistics : {}
+    const variants = (Array.isArray(response.variants) ? response.variants : []).map((item, index) => {
+      const variant = isRecord(item) ? item : {}
+      return {
+        id: `${payload.resultId}-${index}`,
+        label: String(variant.variant_label ?? '').replace(/^[^:]+:/, '').trim(),
+        attribute: payload.attribute,
+        original: numberOr(variant.baseline_score, 0),
+        modified: numberOr(variant.counterfactual_score, 0),
+      }
+    })
+    const meanAbsoluteDifference = variants.length
+      ? variants.reduce((total, variant) => total + Math.abs(variant.modified - variant.original), 0) / variants.length
+      : 0
+
+    const result: FairnessAuditResult = {
       attribute: payload.attribute,
       model: payload.model,
-      baselineScore: Number(res.baseline_score ?? 0),
+      baselineScore: numberOr(response.baseline_score, 0),
       variants,
       statistics: {
-        variants: Number(s.sample_size ?? variants.length),
-        meanDifference: Number(s.mean_difference ?? 0),
-        meanAbsoluteDifference: Number(meanAbs.toFixed(4)),
-        pValue: s.p_value != null ? Number(s.p_value) : 1,
-        ciLow: s.ci_95_low != null ? Number(s.ci_95_low) : 0,
-        ciHigh: s.ci_95_high != null ? Number(s.ci_95_high) : 0,
+        variants: numberOr(statistics.sample_size, variants.length),
+        meanDifference: numberOr(statistics.mean_difference, 0),
+        meanAbsoluteDifference: Number(meanAbsoluteDifference.toFixed(4)),
+        pValue: numberOr(statistics.p_value, 1),
+        ciLow: numberOr(statistics.ci_95_low, 0),
+        ciHigh: numberOr(statistics.ci_95_high, 0),
       },
+      isDemo: false,
     }
-  },
-  getModelMetrics() {
-    return request('/api/v1/models/metrics')
+    return result
   },
   // History endpoints are not yet defined by the backend; keep them session-local.
   listHistory: mockService.listHistory,
