@@ -5,6 +5,7 @@
  */
 
 const LOCAL_DEV_API_URL = 'http://localhost:8000'
+const PRODUCTION_API_URL = 'https://fairmatchml.onrender.com'
 
 export function getApiBaseUrl(): string {
   const configured = (
@@ -20,9 +21,7 @@ export function getApiBaseUrl(): string {
   }
 
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      'Production backend URL is not configured. Set NEXT_PUBLIC_API_BASE_URL.',
-    )
+    return PRODUCTION_API_URL
   }
 
   return LOCAL_DEV_API_URL
