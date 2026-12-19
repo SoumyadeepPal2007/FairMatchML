@@ -28,7 +28,7 @@ function ToggleRow({ id, label, description, checked, onChange }: { id: string; 
 export default function SettingsPage() {
   const { user } = useAuth()
   const { theme, setTheme } = useTheme()
-  const [prefs, setPrefs] = useState({ explanations: true, fairnessDefault: true })
+  const [prefs, setPrefs] = useState({ explanations: true })
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -75,7 +75,6 @@ export default function SettingsPage() {
 
       <Panel title="Analysis preferences" bodyClassName="divide-y divide-border py-1">
         <ToggleRow id="explanations" label="Show evidence explanations" description="Display resume quotes alongside each matched skill." checked={prefs.explanations} onChange={(v) => setPrefs((p) => ({ ...p, explanations: v }))} />
-        <ToggleRow id="fairness" label="Suggest a fairness audit" description="Prompt to run counterfactual tests after each analysis." checked={prefs.fairnessDefault} onChange={(v) => setPrefs((p) => ({ ...p, fairnessDefault: v }))} />
       </Panel>
     </div>
   )

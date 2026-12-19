@@ -116,7 +116,6 @@ def test_demo_login_access_and_restrictions() -> None:
         "/api/v1/demo/dashboard",
         "/api/v1/demo/results",
         "/api/v1/demo/skill-gaps",
-        "/api/v1/demo/fairness",
         "/api/v1/demo/models",
     ):
         resp = client.get(path, headers=headers)
@@ -136,14 +135,6 @@ def test_demo_login_access_and_restrictions() -> None:
         client.post(
             "/api/v1/job/parse",
             json={"text": "Python developer"},
-            headers=headers,
-        ).status_code
-        == 403
-    )
-    assert (
-        client.post(
-            "/api/v1/fairness-audit",
-            json={"resume_text": "Python", "job_text": "Python"},
             headers=headers,
         ).status_code
         == 403

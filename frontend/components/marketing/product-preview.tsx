@@ -1,4 +1,4 @@
-import { BarChart3, FileSearch, FlaskConical, History, LayoutGrid, Target } from 'lucide-react'
+import { BarChart3, FileSearch, History, LayoutGrid, Target } from 'lucide-react'
 import { MatchScore } from '@/components/shared/match-score'
 import { SkillBadge } from '@/components/shared/skill-badge'
 
@@ -6,7 +6,6 @@ const NAV = [
   { icon: LayoutGrid, label: 'Overview' },
   { icon: FileSearch, label: 'Analyze Resume', active: true },
   { icon: Target, label: 'Skill Gap' },
-  { icon: FlaskConical, label: 'Fairness Lab' },
   { icon: History, label: 'History' },
 ]
 

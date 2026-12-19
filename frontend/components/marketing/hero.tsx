@@ -32,17 +32,6 @@ export function Hero() {
                 Read methodology <ArrowUpRight className="size-3" aria-hidden="true" />
               </Link>
             </div>
-            <div className="flex flex-col gap-3">
-              <p className="annotation flex justify-between">
-                Fairness by test <span className="text-foreground/40">[02]</span>
-              </p>
-              <p className="text-[0.9rem] leading-relaxed text-muted-foreground">
-                Counterfactual experiments probe how names, gender cues and colleges move a score.
-              </p>
-              <Link href="/app/fairness" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
-                Open Fairness Lab <ArrowUpRight className="size-3" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
 
           <div className="fm-reveal order-1 flex flex-col items-center lg:order-2">

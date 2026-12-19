@@ -82,15 +82,7 @@ def test_full_registered_user_workflow_sequence() -> None:
     assert client.get(f"/api/v1/explain/{analysis_id}", headers=headers).status_code == 200
     assert client.get(f"/api/v1/skill-gaps/{analysis_id}", headers=headers).status_code == 200
 
-    # 6. Fairness Audit & Models
-    assert (
-        client.post(
-            "/api/v1/fairness-audit",
-            json={"resume_text": resume_text, "job_text": job_text},
-            headers=headers,
-        ).status_code
-        == 200
-    )
+    # 6. Models
     assert client.get("/api/v1/models").status_code == 200
     assert client.get("/api/v1/models/metrics").status_code == 200
 
