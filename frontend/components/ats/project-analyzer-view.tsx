@@ -5,6 +5,7 @@ import { AlertCircle, BriefcaseBusiness, Check, CheckCircle2, Copy, Loader2 } fr
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { PageHeader, Panel } from '@/components/shared/page-header'
+import { buildApiUrl } from '@/lib/api/config'
 import { cn } from '@/lib/utils'
 
 interface ProjectExperienceFinding {
@@ -31,9 +32,6 @@ interface ProjectExperienceResponse {
   improved_samples: BeforeAfterSuggestion[]
 }
 
-const API_BASE =
-  (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '')
-
 export function ProjectAnalyzerView() {
   const [projectText, setProjectText] = useState('')
   const [experienceText, setExperienceText] = useState('')
@@ -52,7 +50,7 @@ export function ProjectAnalyzerView() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API_BASE}/api/v1/ats/project-experience`, {
+      const res = await fetch(buildApiUrl('/api/v1/ats/project-experience'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

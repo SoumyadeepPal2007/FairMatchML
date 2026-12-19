@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
 import { MatchScore } from '@/components/shared/match-score'
 import { PageHeader, Panel } from '@/components/shared/page-header'
+import { buildApiUrl } from '@/lib/api/config'
 
 interface IntelligenceResponse {
   file_name: string
@@ -38,9 +39,6 @@ interface IntelligenceResponse {
   }
 }
 
-const API_BASE =
-  (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '')
-
 export function ResumeIntelligenceView() {
   const [file, setFile] = useState<File | null>(null)
   const [jobDescription, setJobDescription] = useState('')
@@ -61,7 +59,7 @@ export function ResumeIntelligenceView() {
       formData.append('file', file)
       if (jobDescription.trim()) formData.append('job_description', jobDescription.trim())
 
-      const res = await fetch(`${API_BASE}/api/v1/intelligence/analyze`, {
+      const res = await fetch(buildApiUrl('/api/v1/intelligence/analyze'), {
         method: 'POST',
         body: formData,
         credentials: 'include',

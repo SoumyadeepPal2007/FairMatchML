@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
 import { MatchScore } from '@/components/shared/match-score'
 import { PageHeader, Panel } from '@/components/shared/page-header'
+import { buildApiUrl } from '@/lib/api/config'
 import { cn } from '@/lib/utils'
 
 interface ATSCategoryScore {
@@ -41,9 +42,6 @@ interface ATSCheckResponse {
   suggestions: string[]
 }
 
-const API_BASE =
-  (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '')
-
 export function AtsCheckerView() {
   const [file, setFile] = useState<File | null>(null)
   const [dragActive, setDragActive] = useState(false)
@@ -67,7 +65,7 @@ export function AtsCheckerView() {
         formData.append('job_description', jobDescription.trim())
       }
 
-      const res = await fetch(`${API_BASE}/api/v1/ats/check`, {
+      const res = await fetch(buildApiUrl('/api/v1/ats/check'), {
         method: 'POST',
         body: formData,
         credentials: 'include',
