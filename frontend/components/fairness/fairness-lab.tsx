@@ -105,50 +105,52 @@ export function FairnessLab() {
       <PageHeader
         eyebrow="Fairness laboratory"
         title="AI Recruitment Fairness Auditing Laboratory"
-        description="Inspect counterfactual sensitivity on your resume match and review group fairness, explainability, and mitigation requirements."
+        description="Inspect counterfactual sensitivity on your resume match and review group fairness, dataset explorer, explainability, and mitigation requirements."
         actions={<DemoBadge label={audit?.isDemo ? 'Simulated demo audit' : 'Live counterfactual audit'} />}
       />
 
       {auditError && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">
+        <div className="fm-reveal rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive" role="alert">
           Fairness evaluation failed: {auditError instanceof Error ? auditError.message : 'Unable to reach the fairness audit API.'}
         </div>
       )}
 
-      {/* A. Bias Detection Dashboard */}
+      {/* A. Comprehensive Bias Metrics */}
       <Panel
-        title="A · Bias Detection Dashboard"
-        description="Group-level fairness metrics require labeled cohort evaluation data (backend cohort endpoint not yet available)"
+        title="A · Comprehensive Bias Metrics"
+        description="Group-level fairness metrics require labeled cohort evaluation data"
+        className="fm-reveal"
       >
-        <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 p-3.5 text-xs leading-relaxed text-muted-foreground">
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-brass/25 bg-muted/50 p-3.5 text-sm leading-relaxed text-muted-foreground">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-brass" aria-hidden="true" />
           <span>
-            Single-resume analyses do not contain ground-truth hiring labels or protected-group cohort counts. Metric values are not fabricated; connect a labeled evaluation dataset to compute these six metrics.
+            <strong className="font-medium text-foreground">Data unavailable:</strong> Single-resume analyses do not contain ground-truth hiring labels or protected-group cohort counts. No metrics are fabricated.
           </span>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GROUP_METRICS.map((m) => (
-            <div key={m.name} className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4">
+            <div key={m.name} className="fm-card-hover flex flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-4">
               <div>
                 <p className="text-sm font-medium text-foreground">{m.name}</p>
                 <p className="mt-1 font-mono text-[11px] text-muted-foreground">{m.formula}</p>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">{m.note}</p>
-              <p className="font-mono text-xs text-brass">Requires cohort dataset</p>
+              <p className="font-mono text-xs text-brass">Backend support required</p>
             </div>
           ))}
         </div>
       </Panel>
 
-      {/* B. Protected Group Analysis */}
+      {/* B. Dataset Fairness Explorer */}
       <Panel
-        title="B · Protected Group Analysis"
-        description="Selection rate comparisons and intersectional analysis across demographic groups"
+        title="B · Dataset Fairness Explorer"
+        description="Demographic distributions, missing values, and group representation across evaluation datasets"
+        className="fm-reveal"
       >
-        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 p-4 text-sm text-muted-foreground">
+        <div className="flex items-start gap-2.5 rounded-xl border border-brass/25 bg-muted/50 p-4 text-sm text-muted-foreground">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-brass" aria-hidden="true" />
           <p className="leading-relaxed">
-            Protected-group selection rate charts and intersectional breakdowns require an aggregated, labeled candidate dataset with demographic attributes. This backend endpoint is not yet implemented.
+            <strong className="font-medium text-foreground">Backend support required:</strong> Exploring training vs. evaluation demographic distributions requires an aggregated, labeled cohort dataset endpoint that is not yet available.
           </p>
         </div>
       </Panel>
@@ -276,14 +278,15 @@ export function FairnessLab() {
         </div>
       </Panel>
 
-      {/* E. Bias Mitigation Simulator */}
+      {/* E. Bias Mitigation Evaluation */}
       <Panel
-        title="E · Bias Mitigation Simulator"
+        title="E · Bias Mitigation Evaluation"
         description="Compare Original model, Reweighting, Fairness-aware training, and Post-processing"
+        className="fm-reveal"
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {MITIGATION_STRATEGIES.map((s) => (
-            <div key={s.name} className="flex flex-col gap-2 rounded-lg border border-border p-4">
+            <div key={s.name} className="fm-card-hover flex flex-col gap-2 rounded-2xl border border-border p-4">
               <span className="annotation text-brass">{s.stage}</span>
               <p className="text-sm font-medium text-foreground">{s.name}</p>
               <p className="text-xs leading-relaxed text-muted-foreground">{s.description}</p>
@@ -291,15 +294,27 @@ export function FairnessLab() {
           ))}
         </div>
         <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-          <Info className="size-3.5 shrink-0" aria-hidden="true" />
-          Before-and-after fairness and accuracy benchmarks require backend training/reweighting endpoints that are not yet implemented.
+          <Info className="size-3.5 shrink-0 text-brass" aria-hidden="true" />
+          Backend support required: before-and-after fairness and accuracy benchmarks need training/reweighting endpoints.
         </p>
       </Panel>
 
-      {/* F. Fairness Audit Report */}
+      {/* F. Model Fairness Comparison */}
       <Panel
-        title="F · Fairness Audit Report"
+        title="F · Model Fairness Comparison"
+        description="Compare available model versions (TF-IDF, SBERT, Hybrid) across accuracy and fairness metrics"
+        className="fm-reveal"
+      >
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <strong className="font-medium text-foreground">Data unavailable:</strong> Switch models inside section C above to compare real counterfactual sensitivity per resume. Cohort-wide accuracy vs. fairness comparison requires a backend evaluation run endpoint.
+        </p>
+      </Panel>
+
+      {/* G. Professional Audit Report */}
+      <Panel
+        title="G · Professional Audit Report"
         description="Download a structured audit summary with counterfactual findings, limitations, and warnings"
+        className="fm-reveal"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">

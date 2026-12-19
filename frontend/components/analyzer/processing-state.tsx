@@ -11,13 +11,22 @@ export const PROCESSING_STEPS = [
   'Generating explanations',
 ]
 
+const STATUS_MESSAGES = [
+  'Rechecking input...',
+  'Checking database...',
+  'Processing your request...',
+  'Giving the final touches...',
+  'Preparing your results...',
+]
+
 export function ProcessingState({ step }: { step: number }) {
+  const activeMessage = STATUS_MESSAGES[Math.min(step, STATUS_MESSAGES.length - 1)]
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 md:p-8">
-      <div className="flex flex-col gap-1">
-        <p className="annotation">Analysis in progress</p>
-        <h2 className="text-lg font-semibold text-foreground">Matching resume to role…</h2>
-        <p className="text-sm text-muted-foreground">Simulated pipeline · this takes a few seconds.</p>
+    <div role="status" aria-live="polite" className="fm-reveal flex flex-col gap-6 rounded-2xl border border-brass/30 bg-card p-6 shadow-sm md:p-8">
+      <div className="flex flex-col gap-1.5">
+        <p className="annotation text-brass">Analysis in progress</p>
+        <h2 className="text-xl font-semibold text-foreground">{activeMessage}</h2>
+        <p className="text-sm text-muted-foreground">Pipeline running · please wait while we prepare your results.</p>
       </div>
       <ol className="flex flex-col gap-3">
         {PROCESSING_STEPS.map((label, i) => {

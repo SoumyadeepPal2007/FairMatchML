@@ -157,18 +157,32 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans text-[1.015rem] leading-relaxed;
     font-feature-settings: 'ss01', 'cv11';
+  }
+  img {
+    @apply rounded-2xl;
   }
   ::selection {
     background: color-mix(in oklab, var(--brass) 35%, transparent);
   }
 }
 
+@keyframes fm-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @layer utilities {
   /* Small uppercase technical annotation, echoing drafting labels */
   .annotation {
-    @apply text-[0.6875rem] font-medium uppercase tracking-[0.18em] text-muted-foreground;
+    @apply text-[0.72rem] font-medium uppercase tracking-[0.16em] text-muted-foreground;
     font-variant-numeric: tabular-nums;
   }
   .tabular {
@@ -179,5 +193,21 @@
       linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
       linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
     background-size: 48px 48px;
+  }
+  .fm-reveal {
+    animation: fm-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .fm-card-hover {
+    @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brass/40 hover:shadow-[0_10px_28px_-12px_rgba(16,28,44,0.16)];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-reveal {
+    animation: none;
+  }
+  .fm-card-hover {
+    transition: none;
+    transform: none;
   }
 }

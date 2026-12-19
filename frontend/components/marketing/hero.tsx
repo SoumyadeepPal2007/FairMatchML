@@ -31,7 +31,7 @@ export function Hero() {
               <p className="annotation flex justify-between">
                 Explainable matching <span className="text-foreground/40">[01]</span>
               </p>
-              <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+              <p className="text-[0.9rem] leading-relaxed text-muted-foreground">
                 Every score is traced back to evidence sentences in your resume.
               </p>
               <Link href="/methodology" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
@@ -42,7 +42,7 @@ export function Hero() {
               <p className="annotation flex justify-between">
                 Fairness by test <span className="text-foreground/40">[02]</span>
               </p>
-              <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+              <p className="text-[0.9rem] leading-relaxed text-muted-foreground">
                 Counterfactual experiments probe how names, gender cues and colleges move a score.
               </p>
               <Link href="/app/fairness" className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
@@ -51,15 +51,15 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="order-1 flex flex-col items-center lg:order-2">
-            <div className="relative aspect-[4/3] w-full max-w-3xl">
+          <div className="fm-reveal order-1 flex flex-col items-center lg:order-2">
+            <div className="relative aspect-[4/3] w-full max-w-3xl overflow-hidden rounded-3xl">
               <Image
                 src="/images/hero-sculpture.png"
                 alt="Sculpture of travertine stone beams joined by clear cast-glass blocks and thin brass inlays"
                 fill
                 priority
                 sizes="(min-width: 1024px) 720px, 100vw"
-                className="object-contain mix-blend-multiply dark:mix-blend-normal dark:opacity-90"
+                className="rounded-3xl object-contain mix-blend-multiply transition-transform duration-500 ease-out hover:scale-[1.015] dark:mix-blend-normal dark:opacity-90"
               />
             </div>
             <div className="-mt-10 flex flex-col items-center gap-6 text-center md:-mt-16">

@@ -26,15 +26,15 @@ export function SectionHeading({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col gap-4', align === 'center' && 'items-center text-center', className)}>
+    <div className={cn('fm-reveal flex flex-col gap-4', align === 'center' && 'items-center text-center', className)}>
       <p className="annotation flex items-center gap-3">
         {eyebrow}
         {index && <span className="text-foreground/40">[{index}]</span>}
       </p>
-      <h2 className="max-w-3xl text-3xl leading-[1.1] font-medium tracking-tight text-balance text-foreground md:text-[2.75rem]">
+      <h2 className="max-w-3xl text-3xl leading-[1.1] font-medium tracking-tight text-balance text-foreground md:text-[2.85rem]">
         {title}
       </h2>
-      {description && <p className="max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground">{description}</p>}
+      {description && <p className="max-w-2xl text-[1.0625rem] leading-[1.7] text-pretty text-muted-foreground">{description}</p>}
     </div>
   )
 }
@@ -45,11 +45,11 @@ export function Serif({ children }: { children: React.ReactNode }) {
 
 export function ProseSection({ id, label, title, children }: { id?: string; label: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 grid gap-6 border-t border-border py-12 md:grid-cols-[220px_1fr] md:gap-12">
+    <section id={id} className="fm-reveal scroll-mt-24 grid gap-6 border-t border-border py-14 md:grid-cols-[220px_1fr] md:gap-12">
       <p className="annotation pt-1.5">{label}</p>
-      <div className="flex flex-col gap-4">
-        <h2 className="text-2xl font-medium tracking-tight text-balance text-foreground md:text-3xl">{title}</h2>
-        <div className="flex max-w-2xl flex-col gap-4 text-base leading-relaxed text-pretty text-muted-foreground">{children}</div>
+      <div className="flex flex-col gap-5">
+        <h2 className="text-2xl font-medium tracking-tight text-balance text-foreground md:text-[2rem]">{title}</h2>
+        <div className="flex max-w-3xl flex-col gap-4 text-[1.0625rem] leading-[1.75] text-pretty text-muted-foreground">{children}</div>
       </div>
     </section>
   )
@@ -57,11 +57,11 @@ export function ProseSection({ id, label, title, children }: { id?: string; labe
 
 export function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: React.ReactNode; description: string }) {
   return (
-    <section className="relative border-b border-border">
+    <section className="fm-reveal relative border-b border-border">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-16 pb-14 md:px-8 md:pt-24 md:pb-20">
         <p className="annotation">{eyebrow}</p>
-        <h1 className="max-w-4xl text-4xl leading-[1.05] font-medium tracking-tight text-balance text-foreground md:text-6xl">{title}</h1>
-        <p className="max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground">{description}</p>
+        <h1 className="max-w-4xl text-4xl leading-[1.06] font-medium tracking-tight text-balance text-foreground md:text-6xl">{title}</h1>
+        <p className="max-w-2xl text-lg leading-[1.7] text-pretty text-muted-foreground md:text-[1.2rem]">{description}</p>
       </div>
     </section>
   )
