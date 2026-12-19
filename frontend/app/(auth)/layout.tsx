@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="grid min-h-svh lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-surface lg:block">
         <Image
-          src="/images/auth-still-life.png"
+          src="/images/fairmatch-illustration.jpg"
           alt=""
           fill
           priority
@@ -32,7 +32,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Logo />
         </div>
         <div className="flex flex-1 items-center justify-center px-5 py-10 md:px-10">
-          <div className="w-full max-w-sm">{children}</div>
+          <div className="fm-reveal w-full max-w-sm rounded-2xl border border-border/70 bg-card/85 p-6 shadow-sm backdrop-blur-md md:p-8">
+            {children}
+          </div>
         </div>
       </main>
     </div>

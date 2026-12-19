@@ -7,17 +7,11 @@ import { cn } from '@/lib/utils'
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--brass)_12%,transparent),transparent_60%)]">
       <div className="relative mx-auto max-w-7xl px-5 md:px-8">
         <Crosshair className="top-6 left-5 md:left-8" />
         <Crosshair className="top-6 right-5 md:right-8" />
 
-        <p
-          aria-hidden="true"
-          className="annotation absolute top-1/2 left-2 hidden -translate-y-1/2 -rotate-90 origin-center xl:block"
-        >
-          Resume · Job · Fairness
-        </p>
         <p
           aria-hidden="true"
           className="annotation absolute top-1/2 right-0 hidden -translate-y-1/2 rotate-90 origin-center xl:block"
@@ -54,12 +48,12 @@ export function Hero() {
           <div className="fm-reveal order-1 flex flex-col items-center lg:order-2">
             <div className="relative aspect-[4/3] w-full max-w-3xl overflow-hidden rounded-3xl">
               <Image
-                src="/images/hero-sculpture.png"
-                alt="Sculpture of travertine stone beams joined by clear cast-glass blocks and thin brass inlays"
+                src="/images/hero-banner.jpg"
+                alt="FairMatchML resume analysis, ATS score, skill gap, and career readiness overview"
                 fill
                 priority
                 sizes="(min-width: 1024px) 720px, 100vw"
-                className="rounded-3xl object-contain mix-blend-multiply transition-transform duration-500 ease-out hover:scale-[1.015] dark:mix-blend-normal dark:opacity-90"
+                className="rounded-3xl object-contain transition-transform duration-500 ease-out hover:scale-[1.015]"
               />
             </div>
             <div className="-mt-10 flex flex-col items-center gap-6 text-center md:-mt-16">

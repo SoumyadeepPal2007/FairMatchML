@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BookOpen, LifeBuoy } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { Logo } from '@/components/brand/logo'
 import { APP_NAV } from '@/components/navigation/app-nav-items'
 import { useAuth } from '@/context/auth-context'
@@ -31,13 +32,20 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none',
+                  'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none',
                   active
-                    ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-                    : 'text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground',
+                    ? 'font-medium text-sidebar-accent-foreground'
+                    : 'text-sidebar-muted hover:translate-x-0.5 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground',
                 )}
               >
-                <Icon className={cn('size-4 shrink-0', active ? 'text-sidebar-primary' : '')} aria-hidden="true" />
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-sidebar-accent shadow-xs"
+                  />
+                )}
+                <Icon className={cn('size-4 shrink-0 transition-transform duration-200 group-hover:scale-105', active ? 'text-sidebar-primary' : '')} aria-hidden="true" />
                 {label}
               </Link>
             )

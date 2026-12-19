@@ -10,7 +10,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, eyebrow, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex flex-col gap-4 md:flex-row md:items-end md:justify-between', className)}>
+    <div className={cn('fm-reveal flex flex-col gap-4 md:flex-row md:items-end md:justify-between', className)}>
       <div className="flex flex-col gap-1.5">
         {eyebrow && <p className="annotation">{eyebrow}</p>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground md:text-[1.75rem]">{title}</h1>
@@ -37,7 +37,7 @@ export function Panel({
   children: React.ReactNode
 }) {
   return (
-    <section className={cn('flex flex-col rounded-xl border border-border bg-card', className)}>
+    <section className={cn('fm-reveal fm-card-hover flex flex-col rounded-2xl border border-border/80 bg-card/85 shadow-xs backdrop-blur-md', className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex flex-col gap-0.5">

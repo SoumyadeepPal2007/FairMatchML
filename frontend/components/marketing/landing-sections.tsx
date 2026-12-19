@@ -150,7 +150,7 @@ export function ResponsibleSection() {
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-2 lg:gap-20">
         <div className="relative order-2 aspect-[4/5] overflow-hidden rounded-xl bg-surface lg:order-1">
           <Image
-            src="/images/auth-still-life.png"
+            src="/images/fairmatch-illustration.jpg"
             alt="Still life of a travertine cylinder and fluted glass vessel balancing a glass plate with a brass sphere"
             fill
             sizes="(min-width: 1024px) 560px, 100vw"
