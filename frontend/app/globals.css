@@ -215,3 +215,70 @@
     transform: none;
   }
 }
+
+@keyframes fm-workspace-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fm-workspace-transition {
+  animation: fm-workspace-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-workspace-transition {
+    animation: none !important;
+  }
+}
+
+/* Interactive card hover enlargement & sibling dimming */
+.grid:has(> [data-slot="card"]:hover) > [data-slot="card"]:not(:hover) {
+  opacity: 0.76;
+  transform: scale(0.985);
+}
+
+[data-slot="card"] {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+
+[data-slot="card"]:hover {
+  transform: translateY(-3px) scale(1.035);
+  box-shadow: 0 16px 36px -12px rgba(16, 28, 44, 0.16), 0 0 0 1px rgba(165, 128, 77, 0.35);
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="card"],
+  .grid:has(> [data-slot="card"]:hover) > [data-slot="card"]:not(:hover),
+  [data-slot="card"]:hover {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@keyframes fm-hero-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.fm-hero-breathe {
+  animation: fm-hero-breathe 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-hero-breathe {
+    animation: none !important;
+  }
+}

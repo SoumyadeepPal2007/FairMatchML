@@ -41,12 +41,12 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 {active && (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 -z-10 rounded-xl bg-sidebar-accent shadow-xs"
+                    transition={{ type: 'spring', stiffness: 320, damping: 24, mass: 0.85 }}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-2xl border border-brass/45 bg-gradient-to-r from-sidebar-accent via-sidebar-accent to-brass/15 shadow-[0_6px_20px_rgba(165,128,77,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
                   />
                 )}
-                <Icon className={cn('size-4 shrink-0 transition-transform duration-200 group-hover:scale-105', active ? 'text-sidebar-primary' : '')} aria-hidden="true" />
-                {label}
+                <Icon className={cn('relative z-10 size-4 shrink-0 transition-transform duration-200 group-hover:scale-110', active ? 'text-sidebar-primary' : '')} aria-hidden="true" />
+                <span className="relative z-10">{label}</span>
               </Link>
             )
           })}

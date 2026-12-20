@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import emailjs from '@emailjs/browser'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckCircle2 } from 'lucide-react'
@@ -20,6 +21,7 @@ const TOPICS = [
 
 export function ContactForm() {
   const [sent, setSent] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const {
     register,
     control,
@@ -28,18 +30,46 @@ export function ContactForm() {
     formState: { errors, isSubmitting },
   } = useForm<ContactValues>({ resolver: zodResolver(contactSchema), defaultValues: { name: '', email: '', message: '' } })
 
-  const onSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 600))
-    reset()
-    setSent(true)
+  const onSubmit = async (values: ContactValues) => {
+    setSubmitError(null)
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID?.trim()
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID?.trim()
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY?.trim()
+
+    if (!serviceId || !templateId || !publicKey) {
+      setSubmitError('Support email service is not configured. Set EmailJS environment variables.')
+      return
+    }
+
+    const topicLabel = TOPICS.find((t) => t.value === values.topic)?.label ?? values.topic
+    try {
+      await emailjs.send(
+        serviceId,
+        templateId,
+        {
+          from_name: values.name,
+          from_email: values.email,
+          reply_to: values.email,
+          topic: topicLabel,
+          message: values.message,
+          to_email: 'soumyadeepp269@gmail.com',
+          cc_email: 'roysubhasis32@gmail.com',
+        },
+        { publicKey },
+      )
+      reset()
+      setSent(true)
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to send support message. Please try again.')
+    }
   }
 
   if (sent) {
     return (
       <div role="status" className="flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-8">
         <CheckCircle2 className="size-6 text-sage" aria-hidden="true" />
-        <h2 className="text-lg font-medium text-foreground">Message received</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">Thanks for reaching out. In this demo, nothing was actually sent.</p>
+        <h2 className="text-lg font-medium text-foreground">Message sent</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">Thanks for reaching out. Your support message has been delivered to our team.</p>
         <Button variant="outline" size="sm" onClick={() => setSent(false)}>
           Send another
         </Button>
@@ -82,6 +112,11 @@ export function ContactForm() {
       <Field id="c-message" label="Message" error={errors.message?.message}>
         <Textarea id="c-message" rows={6} aria-invalid={!!errors.message} {...register('message')} />
       </Field>
+      {submitError && (
+        <p role="alert" className="text-sm text-destructive">
+          {submitError}
+        </p>
+      )}
       <Button type="submit" disabled={isSubmitting} className="self-start">
         {isSubmitting ? 'Sending…' : 'Send message'}
       </Button>

@@ -43,6 +43,12 @@ class Settings(BaseModel):
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
     demo_expire_minutes: int = int(os.getenv("DEMO_EXPIRE_MINUTES", "30"))
     database_path: str = os.getenv("DATABASE_PATH", _DEFAULT_DB_PATH)
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user: str = os.getenv("SMTP_USER", "")
+    smtp_password: str = os.getenv("SMTP_PASSWORD", "")
+    smtp_from_email: str = os.getenv("SMTP_FROM_EMAIL", "")
+    smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
 
 
 @lru_cache

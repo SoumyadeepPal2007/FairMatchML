@@ -30,7 +30,7 @@ export default function ContactPage() {
           </div>
           <div>
             <dt className="annotation">Note</dt>
-            <dd className="mt-1 leading-relaxed text-muted-foreground">In this demo, messages are validated but not sent.</dd>
+            <dd className="mt-1 leading-relaxed text-muted-foreground">Messages are sent directly to our support team.</dd>
           </div>
         </dl>
         <ContactForm />
