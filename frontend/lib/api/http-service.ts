@@ -166,8 +166,101 @@ export const httpService: FairMatchService = {
     }
     return result
   },
-  // History endpoints are not yet defined by the backend; keep them session-local.
-  listHistory: mockService.listHistory,
-  deleteHistoryEntry: mockService.deleteHistoryEntry,
-  listResults: mockService.listResults,
+  async listHistory(_userId) {
+    const res = await request<{ items: Array<Record<string, unknown>> }>('/api/v1/history?sort=newest')
+    return (res.items ?? []).map((item) => ({
+      id: String(item.analysis_id ?? ''),
+      resultId: String(item.analysis_id ?? ''),
+      jobTitle: String(item.predicted_label ?? 'Analysis'),
+      company: 'FairMatchML',
+      resumeFileName: 'Resume',
+      score: numberOr(item.overall_score, 0),
+      model: 'hybrid',
+      date: item.created_at
+        ? new Date(Number(item.created_at) * 1000).toISOString()
+        : new Date().toISOString(),
+    }))
+  },
+  async deleteHistoryEntry(_userId, id) {
+    await request(`/api/v1/history/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  async listResults(_userId) {
+    const res = await request<{ items: Array<Record<string, unknown>> }>('/api/v1/history?sort=newest')
+    return (res.items ?? []).map((item) => ({
+      id: String(item.analysis_id ?? ''),
+      jobTitle: String(item.predicted_label ?? 'Analysis'),
+      company: 'FairMatchML',
+      resumeFileName: 'Resume',
+      overallScore: numberOr(item.overall_score, 0),
+      model: 'hybrid',
+      createdAt: item.created_at
+        ? new Date(Number(item.created_at) * 1000).toISOString()
+        : new Date().toISOString(),
+      matchedSkills: Array.isArray(item.matched_skills)
+        ? item.matched_skills.map((name) => ({ name: String(name), requirement: 'required' as const, confidence: 1 }))
+        : [],
+      missingSkills: Array.isArray(item.missing_skills)
+        ? item.missing_skills.map((name) => ({ name: String(name), requirement: 'required' as const, importance: 1 }))
+        : [],
+      breakdown: [],
+      evidence: [],
+      summary: '',
+    }))
+  },
+}
+
+export async function fetchDashboardStats() {
+  return request<{
+    total_analyses: number
+    average_match_score: number
+    skills_identified: number
+    open_skill_gaps: number
+  }>('/api/v1/dashboard')
+}
+
+export async function fetchProfile() {
+  return request<{
+    user_id: string
+    full_name: string
+    email: string
+    headline: string
+    location: string
+    about: string
+    current_role: string
+    target_role: string
+    skills: string[]
+    open_to_work: boolean
+    website_url: string
+    linkedin_url: string
+  }>('/api/v1/profile')
+}
+
+export async function saveProfile(payload: {
+  full_name: string
+  email: string
+  headline: string
+  location: string
+  about: string
+  current_role: string
+  target_role: string
+  skills: string[]
+  open_to_work: boolean
+  website_url: string
+  linkedin_url: string
+}) {
+  return request('/api/v1/profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function fetchPreferences() {
+  return request<{ user_id: string; theme: 'light' | 'dark' }>('/api/v1/preferences')
+}
+
+export async function savePreferences(theme: 'light' | 'dark') {
+  return request<{ user_id: string; theme: 'light' | 'dark' }>('/api/v1/preferences', {
+    method: 'PUT',
+    body: JSON.stringify({ theme }),
+  })
 }

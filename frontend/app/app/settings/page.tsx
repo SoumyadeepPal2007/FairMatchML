@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Switch } from '@/components/ui/switch'
 import { PageHeader, Panel } from '@/components/shared/page-header'
 import { useAuth } from '@/context/auth-context'
+import { isLiveApi } from '@/lib/api'
+import { fetchPreferences, savePreferences } from '@/lib/api/http-service'
 import { cn } from '@/lib/utils'
 
 const THEMES = ['light', 'dark', 'system'] as const
@@ -29,6 +31,15 @@ export default function SettingsPage() {
   const { user } = useAuth()
   const { theme, setTheme } = useTheme()
   const [prefs, setPrefs] = useState({ explanations: true })
+
+  useEffect(() => {
+    if (!isLiveApi || !user) return
+    fetchPreferences()
+      .then((res) => {
+        if (res.theme === 'light' || res.theme === 'dark') setTheme(res.theme)
+      })
+      .catch(() => {})
+  }, [user, setTheme])
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -61,7 +72,12 @@ export default function SettingsPage() {
               type="button"
               role="radio"
               aria-checked={theme === t}
-              onClick={() => setTheme(t)}
+              onClick={() => {
+                setTheme(t)
+                if (isLiveApi && user && (t === 'light' || t === 'dark')) {
+                  savePreferences(t).catch(() => {})
+                }
+              }}
               className={cn(
                 'rounded-md px-3 py-2 text-sm font-medium capitalize transition-colors',
                 theme === t ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',

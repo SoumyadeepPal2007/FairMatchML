@@ -21,6 +21,7 @@ class StoredAnalysis:
     resume_sections: dict[str, str] = field(default_factory=dict)
     expires_at: float = 0.0
     user_id: str | None = None
+    created_at: float = 0.0
 
 
 def _serialize_analysis(record: StoredAnalysis) -> str:
@@ -50,29 +51,38 @@ class InMemoryAnalysisStore:
     def _purge_expired(self) -> None:
         now = time.time()
         with get_connection(self._db_path) as conn:
-            conn.execute("DELETE FROM analyses WHERE expires_at <= ?", (now,))
+            # Only expire anonymous/ephemeral analyses; authenticated user history is permanent.
+            conn.execute(
+                "DELETE FROM analyses WHERE user_id IS NULL AND expires_at <= ?",
+                (now,),
+            )
             conn.commit()
 
     def save(self, record: StoredAnalysis) -> str:
         """Store an analysis and return its analysis_id."""
         init_db(self._db_path)
         self._purge_expired()
+        now = time.time()
         with get_connection(self._db_path) as conn:
-            count_row = conn.execute("SELECT COUNT(*) AS cnt FROM analyses").fetchone()
-            if count_row and count_row["cnt"] >= self._max_entries:
-                oldest = conn.execute(
-                    "SELECT analysis_id FROM analyses ORDER BY expires_at ASC LIMIT 1"
+            if record.user_id is None:
+                count_row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM analyses WHERE user_id IS NULL"
                 ).fetchone()
-                if oldest:
-                    conn.execute("DELETE FROM analyses WHERE analysis_id = ?", (oldest["analysis_id"],))
+                if count_row and count_row["cnt"] >= self._max_entries:
+                    oldest = conn.execute(
+                        "SELECT analysis_id FROM analyses WHERE user_id IS NULL ORDER BY expires_at ASC LIMIT 1"
+                    ).fetchone()
+                    if oldest:
+                        conn.execute("DELETE FROM analyses WHERE analysis_id = ?", (oldest["analysis_id"],))
 
             analysis_id = record.analysis_id or str(uuid.uuid4())
             record.analysis_id = analysis_id
-            record.expires_at = time.time() + self._ttl_seconds
+            record.created_at = record.created_at or now
+            record.expires_at = now + self._ttl_seconds
             payload_json = _serialize_analysis(record)
             conn.execute(
-                "INSERT OR REPLACE INTO analyses (analysis_id, user_id, payload_json, expires_at) VALUES (?, ?, ?, ?)",
-                (analysis_id, record.user_id, payload_json, record.expires_at),
+                "INSERT OR REPLACE INTO analyses (analysis_id, user_id, payload_json, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+                (analysis_id, record.user_id, payload_json, record.expires_at, record.created_at),
             )
             conn.commit()
         return analysis_id
@@ -97,7 +107,7 @@ class InMemoryAnalysisStore:
         order = "DESC" if newest_first else "ASC"
         with get_connection(self._db_path) as conn:
             rows = conn.execute(
-                f"SELECT payload_json FROM analyses WHERE user_id = ? ORDER BY expires_at {order}",
+                f"SELECT payload_json FROM analyses WHERE user_id = ? ORDER BY COALESCE(created_at, expires_at) {order}",
                 (user_id,),
             ).fetchall()
         return [_deserialize_analysis(row["payload_json"]) for row in rows]

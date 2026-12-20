@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -14,6 +14,8 @@ import { AvatarPicker } from '@/components/profile/avatar-picker'
 import { SkillsInput } from '@/components/profile/skills-input'
 import { ProfilePreview } from '@/components/profile/profile-preview'
 import { useAuth } from '@/context/auth-context'
+import { isLiveApi } from '@/lib/api'
+import { fetchProfile, saveProfile } from '@/lib/api/http-service'
 import {
   PROFILE_BIO_MAX,
   PROFILE_SKILLS_MAX,
@@ -70,8 +72,73 @@ export function ProfileForm({ user }: { user: User }) {
   const hasChanges = isDirty || avatarUrl !== savedAvatarUrl
   const bioLength = values.bio?.length ?? 0
 
+  useEffect(() => {
+    if (!isLiveApi) return
+    let active = true
+    fetchProfile()
+      .then((p) => {
+        if (!active) return
+        const loaded: ProfileDetailsValues = {
+          name: p.full_name || user.name,
+          email: p.email || user.email,
+          headline: p.headline ?? '',
+          location: p.location ?? '',
+          bio: p.about ?? '',
+          role: p.current_role ?? '',
+          targetRole: p.target_role ?? '',
+          skills: p.skills ?? [],
+          openToWork: p.open_to_work ?? false,
+          website: p.website_url ?? '',
+          linkedin: p.linkedin_url ?? '',
+        }
+        reset(loaded)
+        updateProfile(loaded)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user.id, reset, updateProfile])
+
   const onSubmit = async (data: ProfileDetailsValues) => {
-    await new Promise((r) => setTimeout(r, 500))
+    if (isLiveApi) {
+      try {
+        const saved = (await saveProfile({
+          full_name: data.name,
+          email: data.email,
+          headline: data.headline ?? '',
+          location: data.location ?? '',
+          about: data.bio ?? '',
+          current_role: data.role ?? '',
+          target_role: data.targetRole ?? '',
+          skills: data.skills ?? [],
+          open_to_work: data.openToWork ?? false,
+          website_url: data.website ?? '',
+          linkedin_url: data.linkedin ?? '',
+        })) as Awaited<ReturnType<typeof fetchProfile>>
+        const synced: ProfileDetailsValues = {
+          name: saved.full_name || data.name,
+          email: saved.email || data.email,
+          headline: saved.headline ?? '',
+          location: saved.location ?? '',
+          bio: saved.about ?? '',
+          role: saved.current_role ?? '',
+          targetRole: saved.target_role ?? '',
+          skills: saved.skills ?? [],
+          openToWork: saved.open_to_work ?? false,
+          website: saved.website_url ?? '',
+          linkedin: saved.linkedin_url ?? '',
+        }
+        updateProfile({ ...synced, avatarUrl })
+        reset(synced)
+        setSavedAvatarUrl(avatarUrl)
+        toast.success('Profile saved')
+        return
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to save profile.')
+        return
+      }
+    }
     updateProfile({ ...data, avatarUrl })
     reset(data)
     setSavedAvatarUrl(avatarUrl)

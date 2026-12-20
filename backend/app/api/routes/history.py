@@ -19,6 +19,7 @@ class HistoryItemSchema(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     expires_at: float
+    created_at: float = 0.0
 
 
 class HistoryListResponse(BaseModel):
@@ -53,10 +54,46 @@ async def list_history(
             matched_skills=r.match_result.matched_skills,
             missing_skills=r.match_result.missing_skills,
             expires_at=r.expires_at,
+            created_at=r.created_at,
         )
         for r in records
     ]
     return HistoryListResponse(items=items, total=len(items))
+
+
+@router.get(
+    "/{analysis_id}",
+    response_model=HistoryItemSchema,
+    summary="Get Single User Analysis",
+)
+async def get_history_item(
+    analysis_id: str,
+    current_user: TokenPayload = Depends(get_current_user),
+    _: TokenPayload | None = Depends(reject_demo_user),
+) -> HistoryItemSchema:
+    """Return a single analysis owned by the authenticated user."""
+    stored = analysis_store.get(analysis_id)
+    if not stored:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Analysis not found.",
+        )
+    if stored.user_id != current_user.sub:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this analysis.",
+        )
+    return HistoryItemSchema(
+        analysis_id=stored.analysis_id,
+        overall_score=stored.match_result.overall_score,
+        predicted_class=stored.match_result.predicted_class,
+        predicted_label=stored.match_result.predicted_label,
+        confidence=stored.match_result.confidence,
+        matched_skills=stored.match_result.matched_skills,
+        missing_skills=stored.match_result.missing_skills,
+        expires_at=stored.expires_at,
+        created_at=stored.created_at,
+    )
 
 
 @router.delete(
