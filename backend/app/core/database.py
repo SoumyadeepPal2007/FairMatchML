@@ -1,11 +1,46 @@
+import os
 import sqlite3
+import sys
 from pathlib import Path
+from typing import Any
 
 from app.core.config import get_settings
 
 
-def get_connection(db_path: str | None = None) -> sqlite3.Connection:
-    """Return a SQLite connection with row factory enabled, ensuring parent dir exists."""
+class _PostgresConnectionWrapper:
+    """Thin wrapper around psycopg.Connection providing sqlite3-compatible execute(?) semantics."""
+
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    def execute(self, sql: str, params: tuple[Any, ...] | list[Any] = ()) -> Any:
+        pg_sql = sql.replace("?", "%s")
+        return self._conn.execute(pg_sql, params)
+
+    def __enter__(self) -> "_PostgresConnectionWrapper":
+        self._conn.__enter__()
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Any:
+        return self._conn.__exit__(exc_type, exc_val, exc_tb)
+
+
+def _get_database_url() -> str:
+    if "pytest" in sys.modules:
+        return ""
+    return os.getenv("DATABASE_URL", "").strip()
+
+
+def get_connection(db_path: str | None = None) -> Any:
+    """Return a PostgreSQL connection when DATABASE_URL is configured, otherwise SQLite."""
+    database_url = _get_database_url()
+    if database_url and db_path is None:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        conn = psycopg.connect(database_url, row_factory=dict_row)
+        return _PostgresConnectionWrapper(conn)
+
     resolved_path = db_path or get_settings().database_path
     if resolved_path != ":memory:":
         Path(resolved_path).parent.mkdir(parents=True, exist_ok=True)
@@ -15,7 +50,7 @@ def get_connection(db_path: str | None = None) -> sqlite3.Connection:
 
 
 def init_db(db_path: str | None = None) -> None:
-    """Initialize SQLite tables for users, revoked tokens, and analyses."""
+    """Initialize tables for users, revoked tokens, and analyses."""
     with get_connection(db_path) as conn:
         conn.execute(
             """
@@ -24,7 +59,7 @@ def init_db(db_path: str | None = None) -> None:
                 name TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
-                created_at REAL NOT NULL
+                created_at DOUBLE PRECISION NOT NULL
             )
             """
         )
@@ -32,7 +67,7 @@ def init_db(db_path: str | None = None) -> None:
             """
             CREATE TABLE IF NOT EXISTS revoked_tokens (
                 jti TEXT PRIMARY KEY,
-                revoked_at REAL NOT NULL
+                revoked_at DOUBLE PRECISION NOT NULL
             )
             """
         )
@@ -42,17 +77,24 @@ def init_db(db_path: str | None = None) -> None:
                 analysis_id TEXT PRIMARY KEY,
                 user_id TEXT,
                 payload_json TEXT NOT NULL,
-                expires_at REAL NOT NULL,
-                created_at REAL
+                expires_at DOUBLE PRECISION NOT NULL,
+                created_at DOUBLE PRECISION NOT NULL
             )
             """
         )
-        cols = {
-            row["name"]
-            for row in conn.execute("PRAGMA table_info(analyses)").fetchall()
-        }
-        if "created_at" not in cols:
-            conn.execute("ALTER TABLE analyses ADD COLUMN created_at REAL")
+        if isinstance(conn, sqlite3.Connection):
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(analyses)").fetchall()}
+            if "created_at" not in cols:
+                conn.execute("ALTER TABLE analyses ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
+            pcols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
+            if pcols and "email" not in pcols:
+                conn.execute("ALTER TABLE user_profiles ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_analyses_user_created
+            ON analyses (user_id, created_at DESC)
+            """
+        )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS user_profiles (
@@ -62,14 +104,14 @@ def init_db(db_path: str | None = None) -> None:
                 headline TEXT NOT NULL DEFAULT '',
                 location TEXT NOT NULL DEFAULT '',
                 about TEXT NOT NULL DEFAULT '',
-                current_role TEXT NOT NULL DEFAULT '',
+                "current_role" TEXT NOT NULL DEFAULT '',
                 target_role TEXT NOT NULL DEFAULT '',
                 skills_json TEXT NOT NULL DEFAULT '[]',
-                open_to_work INTEGER NOT NULL DEFAULT 0,
+                open_to_work INTEGER NOT NULL DEFAULT 1,
                 website_url TEXT NOT NULL DEFAULT '',
                 linkedin_url TEXT NOT NULL DEFAULT '',
-                updated_at REAL NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                avatar_id TEXT NOT NULL DEFAULT 'avatar-1',
+                updated_at DOUBLE PRECISION NOT NULL
             )
             """
         )
@@ -77,10 +119,9 @@ def init_db(db_path: str | None = None) -> None:
             """
             CREATE TABLE IF NOT EXISTS user_preferences (
                 user_id TEXT PRIMARY KEY,
-                theme TEXT NOT NULL DEFAULT 'light',
-                updated_at REAL NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                theme TEXT NOT NULL DEFAULT 'system',
+                explanations_enabled INTEGER NOT NULL DEFAULT 1,
+                updated_at DOUBLE PRECISION NOT NULL
             )
             """
         )
-        conn.commit()
