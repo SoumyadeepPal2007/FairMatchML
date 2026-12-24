@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { DM_Sans, Instrument_Serif } from 'next/font/google'
 import { Providers } from '@/components/providers'
+import { BackendWakeupBanner } from '@/components/shared/backend-wakeup-banner'
 import './globals.css'
 
 const dmSans = DM_Sans({
@@ -55,7 +56,10 @@ export default function RootLayout({
       className={`${dmSans.variable} ${instrumentSerif.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <BackendWakeupBanner />
+        </Providers>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -3,7 +3,66 @@ import { mockService } from '@/lib/api/mock-service'
 import { buildApiUrl } from '@/lib/api/config'
 import type { FairnessAuditResult } from '@/types'
 
-const REQUEST_TIMEOUT_MS = 45000
+const REQUEST_TIMEOUT_MS = 110000
+const HEALTH_CHECK_TIMEOUT_MS = 20000
+const READINESS_CACHE_MS = 60000
+const TRANSIENT_STATUSES = new Set([502, 503, 504])
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'])
+
+let backendReadyPromise: Promise<void> | null = null
+let backendReadyAt = 0
+
+function emitWaking(waking: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('fairmatchml:backend-waking', { detail: { waking } }))
+  }
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export async function ensureBackendReady(): Promise<void> {
+  if (Date.now() - backendReadyAt < READINESS_CACHE_MS) return
+  if (backendReadyPromise) return backendReadyPromise
+
+  backendReadyPromise = (async () => {
+    const maxAttempts = 5
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), HEALTH_CHECK_TIMEOUT_MS)
+      try {
+        const res = await fetch(buildApiUrl('/api/v1/health'), {
+          signal: controller.signal,
+        })
+        clearTimeout(timer)
+        if (res.ok) {
+          backendReadyAt = Date.now()
+          return
+        }
+        if (!TRANSIENT_STATUSES.has(res.status) || attempt >= maxAttempts - 1) {
+          throw new ApiError(`Backend health check failed (${res.status})`, res.status)
+        }
+      } catch (err) {
+        clearTimeout(timer)
+        if (err instanceof ApiError) throw err
+        if (attempt >= maxAttempts - 1) {
+          throw new ApiError(
+            'The backend server took too long to respond (Render cold start). Please try again.',
+            504,
+          )
+        }
+      }
+      emitWaking(true)
+      await sleep(2000 * 2 ** attempt)
+    }
+  })().finally(() => {
+    backendReadyPromise = null
+    emitWaking(false)
+  })
+
+  return backendReadyPromise
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -24,6 +83,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (path !== '/api/v1/health' && path !== '/health') {
+    await ensureBackendReady()
+  }
   const token =
     typeof window !== 'undefined'
       ? window.sessionStorage.getItem('fairmatchml_access_token')
@@ -31,32 +93,55 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const authHeader: Record<string, string> = token
     ? { Authorization: `Bearer ${token}` }
     : {}
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const method = (init?.method ?? 'GET').toUpperCase()
+  const canRetry = IDEMPOTENT_METHODS.has(method)
+  const maxAttempts = canRetry ? 4 : 1
 
-  let response: Response
-  try {
-    response = await fetch(buildApiUrl(path), {
-      ...init,
-      signal: init?.signal ?? controller.signal,
-      headers:
-        init?.body instanceof FormData
-          ? { ...authHeader, ...init.headers }
-          : { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
-    })
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+  let response: Response | undefined
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    try {
+      response = await fetch(buildApiUrl(path), {
+        ...init,
+        signal: init?.signal ?? controller.signal,
+        headers:
+          init?.body instanceof FormData
+            ? { ...authHeader, ...init.headers }
+            : { 'Content-Type': 'application/json', ...authHeader, ...init?.headers },
+      })
+      clearTimeout(timer)
+      if (canRetry && TRANSIENT_STATUSES.has(response.status) && attempt < maxAttempts - 1) {
+        emitWaking(true)
+        await sleep(2000 * 2 ** attempt)
+        continue
+      }
+      break
+    } catch (err) {
+      clearTimeout(timer)
+      const isLast = attempt >= maxAttempts - 1
+      if (canRetry && !isLast) {
+        emitWaking(true)
+        await sleep(2000 * 2 ** attempt)
+        continue
+      }
+      emitWaking(false)
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new ApiError(
+          'The backend server took too long to respond (Render cold start). Please try again.',
+          504,
+        )
+      }
       throw new ApiError(
-        'The backend server took too long to respond (it may be waking up from a cold start). Please try again.',
-        504,
+        'Unable to reach the backend server. Please check your connection and CORS configuration.',
+        0,
       )
     }
-    throw new ApiError(
-      'Unable to reach the backend server. Please check your connection and CORS configuration.',
-      0,
-    )
-  } finally {
-    clearTimeout(timer)
+  }
+
+  emitWaking(false)
+  if (!response) {
+    throw new ApiError('Unable to reach the backend server.', 0)
   }
 
   if (!response.ok) {

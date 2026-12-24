@@ -53,7 +53,10 @@ describe('httpService.runFairnessAudit', () => {
       isDemo: false,
     })
 
-    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({
+    const fairnessCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/api/v1/fairness-audit'),
+    )
+    expect(fairnessCall?.[1]?.body).toBe(JSON.stringify({
       resume_text: 'Candidate resume',
       job_text: 'Job description',
       preferred_job_text: '',
@@ -66,5 +69,39 @@ describe('httpService.runFairnessAudit', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('null', { status: 200 })))
 
     await expect(httpService.runFairnessAudit('user-1', payload)).rejects.toThrow('Invalid fairness audit response')
+  })
+
+  it('shares a single health check across simultaneous requests and sends POST only once', async () => {
+    let healthCalls = 0
+    let postCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/api/v1/health')) {
+          healthCalls += 1
+          return new Response(JSON.stringify({ status: 'ok' }), { status: 200 })
+        }
+        if (init?.method === 'POST') {
+          postCalls += 1
+          return new Response(
+            JSON.stringify({
+              baseline_score: 0.8,
+              variants: [],
+              statistics: { sample_size: 0, mean_difference: 0, p_value: 1, ci_95_low: 0, ci_95_high: 0 },
+            }),
+            { status: 200 },
+          )
+        }
+        return new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 })
+      }),
+    )
+
+    await Promise.all([
+      httpService.runFairnessAudit('user-1', payload),
+      httpService.listHistory('user-1'),
+    ])
+
+    expect(healthCalls).toBeLessThanOrEqual(1)
+    expect(postCalls).toBe(1)
   })
 })
