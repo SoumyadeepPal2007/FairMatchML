@@ -47,7 +47,13 @@ def get_connection(db_path: str | None = None) -> Any:
         import psycopg
         from psycopg.rows import dict_row
 
-        conn = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=10)
+        kwargs: dict[str, Any] = {
+            "row_factory": dict_row,
+            "connect_timeout": 10,
+        }
+        if "sslmode=" not in database_url:
+            kwargs["sslmode"] = "require"
+        conn = psycopg.connect(database_url, **kwargs)
         return _PostgresConnectionWrapper(conn)
 
     resolved_path = db_path or get_settings().database_path
@@ -98,6 +104,9 @@ def init_db(db_path: str | None = None) -> None:
             pcols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
             if pcols and "email" not in pcols:
                 conn.execute("ALTER TABLE user_profiles ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+        else:
+            conn.execute("ALTER TABLE analyses ADD COLUMN IF NOT EXISTS created_at DOUBLE PRECISION NOT NULL DEFAULT 0")
+            conn.execute("ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT ''")
         conn.execute(
             """
             CREATE INDEX IF NOT EXISTS idx_analyses_user_created
