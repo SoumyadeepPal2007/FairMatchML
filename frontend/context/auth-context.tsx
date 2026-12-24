@@ -1,7 +1,8 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { buildApiUrl, getApiBaseUrl } from '@/lib/api/config'
+import { ensureBackendReady } from '@/lib/api/http-service'
 import type { EditableProfile, User } from '@/types'
 
 /**
@@ -41,7 +42,26 @@ interface AuthContextValue {
 }
 
 const TOKEN_STORAGE_KEY = 'fairmatchml_access_token'
-const AUTH_TIMEOUT_MS = 45000
+const AUTH_TIMEOUT_MS = 110000
+
+function readStoredToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return (
+    window.localStorage.getItem(TOKEN_STORAGE_KEY) ??
+    window.sessionStorage.getItem(TOKEN_STORAGE_KEY)
+  )
+}
+
+function writeStoredToken(value: string) {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(TOKEN_STORAGE_KEY, value)
+}
+
+function clearStoredToken() {
+  if (typeof window === 'undefined') return
+  window.localStorage.removeItem(TOKEN_STORAGE_KEY)
+  window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+}
 
 function extractErrorMessage(body: unknown, fallback: string): string {
   if (!body || typeof body !== 'object') return fallback
@@ -105,6 +125,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
 
+  useEffect(() => {
+    const onExpired = () => {
+      clearStoredToken()
+      setToken(null)
+      setUser(null)
+    }
+    window.addEventListener('fairmatchml:session-expired', onExpired)
+
+    const stored = readStoredToken()
+    if (!stored) {
+      return () => window.removeEventListener('fairmatchml:session-expired', onExpired)
+    }
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        await ensureBackendReady()
+        const res = await fetch(buildApiUrl('/api/v1/auth/me'), {
+          headers: { Authorization: `Bearer ${stored}` },
+        })
+        if (cancelled) return
+        if (res.status === 401) {
+          clearStoredToken()
+          return
+        }
+        if (!res.ok) return
+        const data = await res.json()
+        if (cancelled) return
+        setToken(stored)
+        setUser({
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          role: 'Member',
+          initials: initialsOf(data.name ?? data.email ?? 'FM'),
+          joinedAt: new Date().toISOString(),
+        })
+      } catch {
+        // Keep stored token on transient network/cold-start errors
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('fairmatchml:session-expired', onExpired)
+    }
+  }, [])
+
   const signIn = useCallback(async (email: string, password = '') => {
     let res: Response
     const controller = new AbortController()
@@ -134,9 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Received an invalid response from the server.')
     })
     setToken(data.access_token)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
-    }
+    writeStoredToken(data.access_token)
     const next: User = {
       id: data.user.id,
       name: data.user.name,
@@ -179,9 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Received an invalid response from the server.')
     })
     setToken(data.access_token)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
-    }
+    writeStoredToken(data.access_token)
     const demoUser: User = {
       ...DEMO_USER,
       id: data.user.id,
@@ -220,9 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Received an invalid response from the server.')
     })
     setToken(data.access_token)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
-    }
+    writeStoredToken(data.access_token)
     const next: User = {
       id: data.user.id,
       name: data.user.name,
@@ -244,9 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setToken(null)
     setUser(null)
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
-    }
+    clearStoredToken()
   }, [token])
 
   const updateProfile = useCallback<AuthContextValue['updateProfile']>((patch) => {

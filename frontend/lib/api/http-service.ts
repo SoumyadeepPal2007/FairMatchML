@@ -88,7 +88,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const token =
     typeof window !== 'undefined'
-      ? window.sessionStorage.getItem('fairmatchml_access_token')
+      ? (window.localStorage.getItem('fairmatchml_access_token') ??
+        window.sessionStorage.getItem('fairmatchml_access_token'))
       : null
   const authHeader: Record<string, string> = token
     ? { Authorization: `Bearer ${token}` }
@@ -146,6 +147,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     if (response.status === 401 && typeof window !== 'undefined') {
+      window.localStorage.removeItem('fairmatchml_access_token')
       window.sessionStorage.removeItem('fairmatchml_access_token')
       window.dispatchEvent(new CustomEvent('fairmatchml:session-expired'))
       throw new ApiError('Session expired. Please log in again.', 401)
