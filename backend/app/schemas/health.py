@@ -7,3 +7,4 @@ class HealthResponse(BaseModel):
     name: str
     status: str
     version: str
+    database: str

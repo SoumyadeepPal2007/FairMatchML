@@ -44,6 +44,18 @@ def _get_database_url() -> str:
     return os.getenv("DATABASE_URL", "").strip()
 
 
+def _is_production_runtime() -> bool:
+    return (
+        get_settings().environment.lower() == "production"
+        or os.getenv("RENDER", "").lower() == "true"
+    )
+
+
+def get_database_backend_type() -> str:
+    """Return 'postgresql' when DATABASE_URL is configured, otherwise 'sqlite'."""
+    return "postgresql" if _get_database_url() else "sqlite"
+
+
 def get_connection(db_path: str | None = None) -> Any:
     """Return a PostgreSQL connection when DATABASE_URL is configured, otherwise SQLite (non-production only)."""
     database_url = _get_database_url()
@@ -64,7 +76,7 @@ def get_connection(db_path: str | None = None) -> Any:
             raise
         return _PostgresConnectionWrapper(conn)
 
-    if db_path is None and "pytest" not in sys.modules and get_settings().environment.lower() == "production":
+    if db_path is None and "pytest" not in sys.modules and _is_production_runtime():
         logger.error("DATABASE_URL is not configured in production; refusing SQLite fallback.")
         raise RuntimeError("DATABASE_URL is not configured for production.")
 
