@@ -126,22 +126,6 @@ def init_db(db_path: str | None = None) -> None:
             )
             """
         )
-        if isinstance(conn, sqlite3.Connection):
-            cols = {r[1] for r in conn.execute("PRAGMA table_info(analyses)").fetchall()}
-            if "created_at" not in cols:
-                conn.execute("ALTER TABLE analyses ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
-            pcols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
-            if pcols and "email" not in pcols:
-                conn.execute("ALTER TABLE user_profiles ADD COLUMN email TEXT NOT NULL DEFAULT ''")
-        else:
-            conn.execute("ALTER TABLE analyses ADD COLUMN IF NOT EXISTS created_at DOUBLE PRECISION NOT NULL DEFAULT 0")
-            conn.execute("ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT ''")
-        conn.execute(
-            """
-            CREATE INDEX IF NOT EXISTS idx_analyses_user_created
-            ON analyses (user_id, created_at DESC)
-            """
-        )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS user_profiles (
@@ -160,6 +144,22 @@ def init_db(db_path: str | None = None) -> None:
                 avatar_id TEXT NOT NULL DEFAULT 'avatar-1',
                 updated_at DOUBLE PRECISION NOT NULL
             )
+            """
+        )
+        if isinstance(conn, sqlite3.Connection):
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(analyses)").fetchall()}
+            if "created_at" not in cols:
+                conn.execute("ALTER TABLE analyses ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
+            pcols = {r[1] for r in conn.execute("PRAGMA table_info(user_profiles)").fetchall()}
+            if pcols and "email" not in pcols:
+                conn.execute("ALTER TABLE user_profiles ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+        else:
+            conn.execute("ALTER TABLE analyses ADD COLUMN IF NOT EXISTS created_at DOUBLE PRECISION NOT NULL DEFAULT 0")
+            conn.execute("ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT ''")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_analyses_user_created
+            ON analyses (user_id, created_at DESC)
             """
         )
         conn.execute(
