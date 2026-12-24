@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Download, Loader2, Sparkles, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -45,6 +45,13 @@ export function ResumeIntelligenceView() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [report, setReport] = useState<IntelligenceResponse | null>(null)
+  const reportRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (report) {
+      reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [report])
 
   async function handleAnalyze(e: React.FormEvent) {
     e.preventDefault()
@@ -134,7 +141,7 @@ export function ResumeIntelligenceView() {
 
       {report && (
         <>
-          <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+          <div ref={reportRef} className="grid gap-6 lg:grid-cols-[280px_1fr]">
             <Panel title="1 · Career Readiness Index" description={report.file_name}>
               <div className="flex flex-col items-center gap-3 py-2">
                 <MatchScore score={report.career_readiness.score} size={190} />

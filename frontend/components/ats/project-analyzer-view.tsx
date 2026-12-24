@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, BriefcaseBusiness, Check, CheckCircle2, Copy, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -39,6 +39,13 @@ export function ProjectAnalyzerView() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [report, setReport] = useState<ProjectExperienceResponse | null>(null)
+  const reportRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (report) {
+      reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [report])
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
 
   async function handleAnalyze(e: React.FormEvent) {
@@ -146,7 +153,7 @@ export function ProjectAnalyzerView() {
 
       {report && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div ref={reportRef} className="grid gap-4 sm:grid-cols-3">
             <Panel title="Technologies identified">
               <p className="font-mono text-2xl text-foreground">{report.technologies_found.length}</p>
               {report.technologies_found.length > 0 && (

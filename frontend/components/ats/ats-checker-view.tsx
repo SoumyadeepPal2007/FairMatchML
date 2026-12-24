@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Download, FileCheck2, Loader2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -49,6 +49,13 @@ export function AtsCheckerView() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [report, setReport] = useState<ATSCheckResponse | null>(null)
+  const reportRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (report) {
+      reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [report])
 
   async function handleRunCheck(e: React.FormEvent) {
     e.preventDefault()
@@ -194,7 +201,7 @@ export function AtsCheckerView() {
 
       {report && (
         <>
-          <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+          <div ref={reportRef} className="grid gap-6 lg:grid-cols-[280px_1fr]">
             <Panel title="Overall ATS score" description={`${report.word_count} words · ${report.file_name}`}>
               <div className="flex flex-col items-center gap-4 py-2">
                 <MatchScore score={report.overall_score} size={200} />
