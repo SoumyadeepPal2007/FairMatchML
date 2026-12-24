@@ -36,6 +36,13 @@ class Settings(BaseModel):
     required_skill_weight: float = float(os.getenv("REQUIRED_SKILL_WEIGHT", "0.75"))
     preferred_skill_weight: float = float(os.getenv("PREFERRED_SKILL_WEIGHT", "0.25"))
     enable_semantic_matching: bool = os.getenv("ENABLE_SEMANTIC_MATCHING", "false").lower() == "true"
+    enable_ml_classifier: bool = (
+        os.getenv(
+            "ENABLE_ML_CLASSIFIER",
+            "false" if os.getenv("ENVIRONMENT", "development").lower() == "production" else "true",
+        ).lower()
+        == "true"
+    )
     analysis_ttl_seconds: int = int(os.getenv("ANALYSIS_TTL_SECONDS", "1800"))
     analysis_max_entries: int = int(os.getenv("ANALYSIS_MAX_ENTRIES", "100"))
     jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "dev-insecure-secret-change-in-production")

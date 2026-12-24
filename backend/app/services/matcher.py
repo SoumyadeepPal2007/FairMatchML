@@ -1,3 +1,4 @@
+import logging
 import re
 from dataclasses import dataclass
 
@@ -6,6 +7,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from app.services.skill_extractor import ExtractedSkill, extract_skills
 from app.services.trained_model import predict_match
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,9 @@ class MatchResult:
     probabilities: dict[str, float] | None = None
     semantic_similarity: float | None = None
     semantic_model_used: bool = False
+    classifier_used: bool = False
+    classifier_skipped: bool = False
+    classifier_status: str = "skipped"
 
 
 def compute_tfidf_similarity(resume_text: str, job_text: str) -> float:
@@ -86,6 +92,7 @@ def match_resume_to_job(
     required_skill_weight: float = 0.75,
     preferred_skill_weight: float = 0.25,
     enable_semantic_matching: bool = False,
+    enable_ml_classifier: bool = True,
 ) -> MatchResult:
     """Run skill extraction, TF-IDF similarity, and hybrid scoring."""
     effective_job_text = job_text
@@ -138,14 +145,22 @@ def match_resume_to_job(
     predicted_label: str | None = None
     confidence: float | None = None
     probabilities: dict[str, float] | None = None
-    try:
-        ml_prediction = predict_match(resume_text, combined_job_text)
-        predicted_class = ml_prediction["predicted_class"]
-        predicted_label = ml_prediction["predicted_label"]
-        confidence = ml_prediction["confidence"]
-        probabilities = ml_prediction["probabilities"]
-    except ValueError:
-        pass
+    classifier_used = False
+    classifier_skipped = True
+    classifier_status = "skipped"
+    if enable_ml_classifier:
+        try:
+            ml_prediction = predict_match(resume_text, combined_job_text)
+            predicted_class = ml_prediction["predicted_class"]
+            predicted_label = ml_prediction["predicted_label"]
+            confidence = ml_prediction["confidence"]
+            probabilities = ml_prediction["probabilities"]
+            classifier_used = True
+            classifier_skipped = False
+            classifier_status = "used"
+        except (ValueError, FileNotFoundError, OSError, RuntimeError, MemoryError) as exc:
+            logger.warning("ML classifier inference skipped due to error: %s", exc)
+            classifier_status = f"skipped ({type(exc).__name__})"
 
     return MatchResult(
         overall_score=overall_score,
@@ -166,4 +181,7 @@ def match_resume_to_job(
         probabilities=probabilities,
         semantic_similarity=semantic_similarity,
         semantic_model_used=semantic_model_used,
+        classifier_used=classifier_used,
+        classifier_skipped=classifier_skipped,
+        classifier_status=classifier_status,
     )

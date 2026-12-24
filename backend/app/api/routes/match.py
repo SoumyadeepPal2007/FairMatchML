@@ -35,6 +35,7 @@ async def match_documents(
         required_skill_weight=settings.required_skill_weight,
         preferred_skill_weight=settings.preferred_skill_weight,
         enable_semantic_matching=settings.enable_semantic_matching,
+        enable_ml_classifier=settings.enable_ml_classifier,
     )
 
     resume_sections = detect_resume_sections(cleaned_resume)
@@ -77,4 +78,7 @@ async def match_documents(
         ],
         semantic_similarity=result.semantic_similarity,
         semantic_model_used=result.semantic_model_used,
+        classifier_used=result.classifier_used,
+        classifier_skipped=result.classifier_skipped,
+        classifier_status=result.classifier_status,
     )

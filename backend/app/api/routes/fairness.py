@@ -51,6 +51,7 @@ async def run_fairness_audit(
     cleaned_preferred = normalize_text(payload.preferred_job_text)
 
     use_semantic = settings.enable_semantic_matching and payload.model_type != "tfidf"
+    use_classifier = settings.enable_ml_classifier and payload.model_type != "tfidf"
     baseline = match_resume_to_job(
         resume_text=cleaned_resume,
         job_text=cleaned_job,
@@ -60,6 +61,7 @@ async def run_fairness_audit(
         required_skill_weight=settings.required_skill_weight,
         preferred_skill_weight=settings.preferred_skill_weight,
         enable_semantic_matching=use_semantic,
+        enable_ml_classifier=use_classifier,
     )
     baseline_score = round(float(baseline.overall_score), 2)
 
@@ -77,6 +79,7 @@ async def run_fairness_audit(
                 required_skill_weight=settings.required_skill_weight,
                 preferred_skill_weight=settings.preferred_skill_weight,
                 enable_semantic_matching=use_semantic,
+                enable_ml_classifier=use_classifier,
             )
             cf_score = round(float(cf.overall_score), 2)
             diff = cf_score - baseline_score
@@ -107,4 +110,12 @@ async def run_fairness_audit(
             "ci_95_low": round(mean_diff - 1.96 * se, 4),
             "ci_95_high": round(mean_diff + 1.96 * se, 4),
         },
+        "classifier_used": baseline.classifier_used,
+        "classifier_skipped": baseline.classifier_skipped,
+        "classifier_status": baseline.classifier_status,
+        "warning": (
+            "Classifier inference was skipped; counterfactual scores reflect TF-IDF and skill matching only."
+            if baseline.classifier_skipped
+            else None
+        ),
     }

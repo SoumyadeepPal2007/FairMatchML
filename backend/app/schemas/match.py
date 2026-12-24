@@ -48,3 +48,6 @@ class MatchResponse(BaseModel):
     probabilities: dict[str, float] = Field(default_factory=dict)
     semantic_similarity: float | None = None
     semantic_model_used: bool = False
+    classifier_used: bool = False
+    classifier_skipped: bool = False
+    classifier_status: str = "skipped"

@@ -4,14 +4,9 @@ import sys
 from pathlib import Path
 from functools import lru_cache
 
-import torch
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
-
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-
-from ml.preprocessing.text_cleaner import clean_match_inputs
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +26,9 @@ LABELS = {
 
 @lru_cache(maxsize=1)
 def load_model():
-    """Load the trained DistilBERT model and tokenizer once."""
+    """Load the trained DistilBERT model and tokenizer once (lazy-imported)."""
+    import torch
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
@@ -60,6 +57,8 @@ def load_model():
 
 def predict_match(resume_text: str, job_text: str) -> dict:
     """Predict resume-job compatibility using trained DistilBERT."""
+    import torch
+    from ml.preprocessing.text_cleaner import clean_match_inputs
 
     cleaned_resume, cleaned_job = clean_match_inputs(resume_text, job_text)
     tokenizer, model, device = load_model()
