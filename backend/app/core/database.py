@@ -1,3 +1,4 @@
+import logging
 import os
 import sqlite3
 import sys
@@ -5,6 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+_initialized_targets: set[str] = set()
 
 
 class _PostgresConnectionWrapper:
@@ -41,7 +45,7 @@ def _get_database_url() -> str:
 
 
 def get_connection(db_path: str | None = None) -> Any:
-    """Return a PostgreSQL connection when DATABASE_URL is configured, otherwise SQLite."""
+    """Return a PostgreSQL connection when DATABASE_URL is configured, otherwise SQLite (non-production only)."""
     database_url = _get_database_url()
     if database_url and db_path is None:
         import psycopg
@@ -53,8 +57,16 @@ def get_connection(db_path: str | None = None) -> Any:
         }
         if "sslmode=" not in database_url:
             kwargs["sslmode"] = "require"
-        conn = psycopg.connect(database_url, **kwargs)
+        try:
+            conn = psycopg.connect(database_url, **kwargs)
+        except Exception as exc:
+            logger.error("PostgreSQL connection failed (%s)", type(exc).__name__)
+            raise
         return _PostgresConnectionWrapper(conn)
+
+    if db_path is None and "pytest" not in sys.modules and get_settings().environment.lower() == "production":
+        logger.error("DATABASE_URL is not configured in production; refusing SQLite fallback.")
+        raise RuntimeError("DATABASE_URL is not configured for production.")
 
     resolved_path = db_path or get_settings().database_path
     if resolved_path != ":memory:":
@@ -65,7 +77,12 @@ def get_connection(db_path: str | None = None) -> Any:
 
 
 def init_db(db_path: str | None = None) -> None:
-    """Initialize tables for users, revoked tokens, and analyses."""
+    """Initialize tables for users, revoked tokens, analyses, profiles, and preferences."""
+    database_url = _get_database_url()
+    target_key = "postgres" if (database_url and db_path is None) else (db_path or get_settings().database_path)
+    if target_key != ":memory:" and target_key in _initialized_targets:
+        return
+
     with get_connection(db_path) as conn:
         conn.execute(
             """
@@ -143,3 +160,5 @@ def init_db(db_path: str | None = None) -> None:
             )
             """
         )
+    if target_key != ":memory:":
+        _initialized_targets.add(target_key)

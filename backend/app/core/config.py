@@ -39,7 +39,12 @@ class Settings(BaseModel):
     enable_ml_classifier: bool = (
         os.getenv(
             "ENABLE_ML_CLASSIFIER",
-            "false" if os.getenv("ENVIRONMENT", "development").lower() == "production" else "true",
+            "false"
+            if (
+                os.getenv("ENVIRONMENT", "development").lower() == "production"
+                or os.getenv("RENDER", "").lower() == "true"
+            )
+            else "true",
         ).lower()
         == "true"
     )
