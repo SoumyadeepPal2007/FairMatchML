@@ -29,5 +29,5 @@ services:
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: DATABASE_PATH
+      - key: DATABASE_URL
         sync: false

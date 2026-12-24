@@ -17,6 +17,15 @@ class _PostgresConnectionWrapper:
         pg_sql = sql.replace("?", "%s")
         return self._conn.execute(pg_sql, params)
 
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
+
     def __enter__(self) -> "_PostgresConnectionWrapper":
         self._conn.__enter__()
         return self
@@ -38,7 +47,7 @@ def get_connection(db_path: str | None = None) -> Any:
         import psycopg
         from psycopg.rows import dict_row
 
-        conn = psycopg.connect(database_url, row_factory=dict_row)
+        conn = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=10)
         return _PostgresConnectionWrapper(conn)
 
     resolved_path = db_path or get_settings().database_path

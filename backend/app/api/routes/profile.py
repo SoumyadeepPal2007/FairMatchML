@@ -38,7 +38,7 @@ async def get_profile(
     with get_connection() as conn:
         row = conn.execute(
             """
-            SELECT full_name, email, headline, location, about, current_role,
+            SELECT full_name, email, headline, location, about, "current_role",
                    target_role, skills_json, open_to_work, website_url, linkedin_url
             FROM user_profiles WHERE user_id = ?
             """,
@@ -85,7 +85,7 @@ async def update_profile(
             """
             INSERT INTO user_profiles (
                 user_id, full_name, email, headline, location, about,
-                current_role, target_role, skills_json, open_to_work,
+                "current_role", target_role, skills_json, open_to_work,
                 website_url, linkedin_url, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
@@ -94,7 +94,7 @@ async def update_profile(
                 headline = excluded.headline,
                 location = excluded.location,
                 about = excluded.about,
-                current_role = excluded.current_role,
+                "current_role" = excluded."current_role",
                 target_role = excluded.target_role,
                 skills_json = excluded.skills_json,
                 open_to_work = excluded.open_to_work,

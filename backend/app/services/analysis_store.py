@@ -81,7 +81,15 @@ class InMemoryAnalysisStore:
             record.expires_at = now + self._ttl_seconds
             payload_json = _serialize_analysis(record)
             conn.execute(
-                "INSERT OR REPLACE INTO analyses (analysis_id, user_id, payload_json, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+                """
+                INSERT INTO analyses (analysis_id, user_id, payload_json, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (analysis_id) DO UPDATE SET
+                    user_id = EXCLUDED.user_id,
+                    payload_json = EXCLUDED.payload_json,
+                    expires_at = EXCLUDED.expires_at,
+                    created_at = EXCLUDED.created_at
+                """,
                 (analysis_id, record.user_id, payload_json, record.expires_at, record.created_at),
             )
             conn.commit()

@@ -99,7 +99,7 @@ class InMemoryAuthStore:
         init_db(self._db_path)
         with get_connection(self._db_path) as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO revoked_tokens (jti, revoked_at) VALUES (?, ?)",
+                "INSERT INTO revoked_tokens (jti, revoked_at) VALUES (?, ?) ON CONFLICT (jti) DO NOTHING",
                 (jti, time.time()),
             )
             conn.commit()
