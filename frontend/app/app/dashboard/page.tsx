@@ -11,21 +11,30 @@ import { MetricCard } from '@/components/shared/metric-card'
 import { EmptyState, PageHeader, Panel } from '@/components/shared/page-header'
 import { SkillBadge } from '@/components/shared/skill-badge'
 import { useAuth } from '@/context/auth-context'
-import { useResults } from '@/hooks/use-fairmatch'
+import { useDashboardStats, useResults } from '@/hooks/use-fairmatch'
+import { isLiveApi } from '@/lib/api'
 import { formatDate, MODEL_LABELS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export default function DashboardPage() {
   const { user, isDemoAccount } = useAuth()
-  const { data: results, isLoading } = useResults()
+  const { data: results, isLoading, error: resultsError } = useResults()
+  const { data: dbStats, isLoading: isStatsLoading, error: statsError } = useDashboardStats()
   const firstName = user?.name.split(' ')[0] ?? 'there'
 
-  const total = results?.length ?? 0
-  const avg = total ? results!.reduce((s, r) => s + r.overallScore, 0) / total : 0
+  const total = isLiveApi && dbStats ? dbStats.total_analyses : (results?.length ?? 0)
+  const avg =
+    isLiveApi && dbStats
+      ? dbStats.average_match_score
+      : total
+        ? results!.reduce((s, r) => s + r.overallScore, 0) / total
+        : 0
   const skills = new Set(results?.flatMap((r) => r.matchedSkills.map((m) => m.name)) ?? [])
+  const skillsIdentifiedCount = isLiveApi && dbStats ? dbStats.skills_identified : skills.size
   const missingCounts = new Map<string, number>()
   results?.forEach((r) => r.missingSkills.forEach((m) => missingCounts.set(m.name, (missingCounts.get(m.name) ?? 0) + 1)))
   const topGaps = [...missingCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
+  const openGapsCount = isLiveApi && dbStats ? dbStats.open_skill_gaps : missingCounts.size
   const latest = results?.[0]
   const trendData = (() => {
     const byMonth = new Map<string, { timestamp: number; scoreTotal: number; count: number }>()

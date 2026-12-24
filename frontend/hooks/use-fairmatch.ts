@@ -2,7 +2,8 @@
 
 import useSWR from 'swr'
 import { useAuth } from '@/context/auth-context'
-import { api } from '@/lib/api'
+import { api, isLiveApi } from '@/lib/api'
+import { fetchDashboardStats } from '@/lib/api/http-service'
 import type { CounterfactualAttribute, ModelId } from '@/types'
 
 const opts = { revalidateOnFocus: false }
@@ -29,6 +30,16 @@ export const useResults = () => {
   const { user } = useAuth()
   const userId = user?.id
   return useSWR(userId ? ['results', userId] : null, () => api.listResults(userId!), opts)
+}
+
+export const useDashboardStats = () => {
+  const { user } = useAuth()
+  const userId = user?.id
+  return useSWR(
+    userId && isLiveApi ? ['dashboard-stats', userId] : null,
+    () => fetchDashboardStats(),
+    opts,
+  )
 }
 
 export const useFairnessAudit = (resultId: string, attribute: CounterfactualAttribute, model: ModelId) => {

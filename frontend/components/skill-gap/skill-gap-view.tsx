@@ -48,25 +48,26 @@ export function SkillGapView() {
     )
   }
 
-  const currentReport = report
-  const ranked = [...report.missing].sort((a, b) => b.importance - a.importance)
+  const missing = Array.isArray(report.missing) ? report.missing : []
+  const identified = Array.isArray(report.identified) ? report.identified : []
+  const ranked = [...missing].sort((a, b) => b.importance - a.importance)
   const visible = filter === 'all' ? ranked : ranked.filter((m) => m.priority === filter)
   const required = result?.matchedSkills.filter((s) => s.requirement === 'required').length ?? 0
-  const requiredTotal = required + report.missing.filter((m) => m.requirement === 'required').length
+  const requiredTotal = required + missing.filter((m) => m.requirement === 'required').length
   const preferred = result?.matchedSkills.filter((s) => s.requirement === 'preferred').length ?? 0
-  const preferredTotal = preferred + report.missing.filter((m) => m.requirement === 'preferred').length
+  const preferredTotal = preferred + missing.filter((m) => m.requirement === 'preferred').length
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Skill gap"
         title={result ? `Gaps for ${result.jobTitle}` : 'Skill-gap analysis'}
-        description="Missing skills ranked by how prominently the job description emphasises them. Closing a gap improves alignment â€” it does not guarantee job readiness."
+        description="Missing skills ranked by how prominently the job description emphasises them. Closing a gap improves alignment — it does not guarantee job readiness."
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Panel title="Identified" description="Skills evidenced in the resume">
-          <p className="font-mono text-3xl text-foreground">{report.identified.length}</p>
+          <p className="font-mono text-3xl text-foreground">{identified.length}</p>
         </Panel>
         <Panel title="Required coverage" description={`${required} of ${requiredTotal} mandatory skills`}>
           <Progress value={requiredTotal ? (required / requiredTotal) * 100 : 0} aria-label="Required skill coverage" />

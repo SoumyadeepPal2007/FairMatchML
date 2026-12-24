@@ -60,6 +60,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('fairmatchml_access_token')
+      window.dispatchEvent(new CustomEvent('fairmatchml:session-expired'))
+      throw new ApiError('Session expired. Please log in again.', 401)
+    }
     let detail = `Request to ${path} failed (${response.status})`
     try {
       const body = await response.json()
@@ -87,25 +92,163 @@ export const httpService: FairMatchService = {
       resumeText = parsed.cleaned_text
     }
     const jobText = payload.jobDescription
-    return request('/api/v1/match', {
+    const match = await request<Record<string, unknown>>('/api/v1/match', {
       method: 'POST',
       body: JSON.stringify({ resume_text: resumeText, job_text: jobText }),
     })
+    const overallScore = numberOr(match.overall_score, 0)
+    const matched = Array.isArray(match.matched_skills) ? match.matched_skills : []
+    const missing = Array.isArray(match.missing_skills) ? match.missing_skills : []
+    const missingRequired = new Set(
+      Array.isArray(match.missing_required_skills)
+        ? match.missing_required_skills.map(String)
+        : [],
+    )
+    const resumeSkills = Array.isArray(match.resume_skills)
+      ? (match.resume_skills as Array<Record<string, unknown>>)
+      : []
+    const evidenceBySkill = new Map<string, string>()
+    for (const s of resumeSkills) {
+      if (s.name && s.evidence) {
+        evidenceBySkill.set(String(s.name).toLowerCase(), String(s.evidence))
+      }
+    }
+
+    return {
+      id: String(match.analysis_id ?? ''),
+      jobTitle: payload.jobTitle || String(match.predicted_label ?? 'Resume Analysis'),
+      company: payload.company || 'FairMatchML',
+      jobCategory: payload.jobCategory || 'software-engineering',
+      resumeFileName: payload.resumeFileName || 'Resume',
+      createdAt: new Date().toISOString(),
+      overallScore,
+      primaryModel: 'hybrid',
+      modelScores: [
+        {
+          model: 'hybrid',
+          label: 'Hybrid (TF-IDF + Semantic + Skills)',
+          score: overallScore,
+        },
+        ...(typeof match.text_similarity === 'number'
+          ? [
+              {
+                model: 'tfidf' as const,
+                label: 'TF-IDF Text Similarity',
+                score: Number(match.text_similarity),
+              },
+            ]
+          : []),
+        ...(typeof match.semantic_similarity === 'number'
+          ? [
+              {
+                model: 'sbert' as const,
+                label: 'Semantic Similarity (SBERT)',
+                score: Number(match.semantic_similarity),
+              },
+            ]
+          : []),
+      ],
+      matchedSkills: matched.map((name) => ({
+        name: String(name),
+        requirement: 'required' as const,
+        evidence: evidenceBySkill.get(String(name).toLowerCase()) ?? '',
+        explanation: 'Matched in resume text',
+        similarity: 1,
+      })),
+      missingSkills: missing.map((name) => {
+        const isReq = missingRequired.has(String(name))
+        return {
+          name: String(name),
+          requirement: isReq ? ('required' as const) : ('preferred' as const),
+          importance: isReq ? 1 : 0.6,
+          priority: isReq ? ('high' as const) : ('medium' as const),
+          rationale: 'Not found in resume text',
+        }
+      }),
+      summary: match.predicted_label
+        ? `Predicted fit: ${String(match.predicted_label)} (${Math.round(numberOr(match.confidence, 0) * 100)}% confidence)`
+        : '',
+      isDemo: true,
+    }
   },
-  async getResult(_userId, id) {
+  async getResult(userId, id) {
+    if (id === 'latest') {
+      const results = await this.listResults(userId)
+      return results[0] ?? null
+    }
     try {
-      return await request(`/api/v1/explain/${encodeURIComponent(id)}`)
+      const item = await request<Record<string, unknown>>(
+        `/api/v1/history/${encodeURIComponent(id)}`,
+      )
+      const overallScore = numberOr(item.overall_score, 0)
+      return {
+        id: String(item.analysis_id ?? id),
+        jobTitle: String(item.predicted_label ?? 'Resume Analysis'),
+        company: 'FairMatchML',
+        jobCategory: 'software-engineering',
+        resumeFileName: 'Resume',
+        overallScore,
+        primaryModel: 'hybrid',
+        modelScores: [
+          {
+            model: 'hybrid',
+            label: 'Hybrid (TF-IDF + Semantic + Skills)',
+            score: overallScore,
+          },
+        ],
+        createdAt: item.created_at
+          ? new Date(Number(item.created_at) * 1000).toISOString()
+          : new Date().toISOString(),
+        matchedSkills: Array.isArray(item.matched_skills)
+          ? item.matched_skills.map((name) => ({
+              name: String(name),
+              requirement: 'required' as const,
+              evidence: '',
+              explanation: 'Matched in resume text',
+              similarity: 1,
+            }))
+          : [],
+        missingSkills: Array.isArray(item.missing_skills)
+          ? item.missing_skills.map((name) => ({
+              name: String(name),
+              requirement: 'required' as const,
+              importance: 1,
+              priority: 'medium' as const,
+              rationale: 'Not found in resume text',
+            }))
+          : [],
+        summary: item.predicted_label
+          ? `Predicted fit: ${String(item.predicted_label)} (${Math.round(numberOr(item.confidence, 0) * 100)}% confidence)`
+          : '',
+        isDemo: true,
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
     }
   },
-  async getSkillGaps(_userId, id) {
-    try {
-      return await request(`/api/v1/skill-gaps/${encodeURIComponent(id)}`)
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null
-      throw e
+  async getSkillGaps(userId, id) {
+    const result = await this.getResult(userId, id)
+    if (!result) return null
+    const formats = ['course', 'project', 'practice', 'reading'] as const
+    const recommendations = [...result.missingSkills]
+      .sort((a, b) => b.importance - a.importance)
+      .map((skill, index) => ({
+        skill: skill.name,
+        resource: `Build hands-on proficiency in ${skill.name}`,
+        format: formats[index % formats.length],
+        effort:
+          skill.priority === 'high'
+            ? '4-6 hrs'
+            : skill.priority === 'medium'
+              ? '3-4 hrs'
+              : '2-3 hrs',
+      }))
+    return {
+      resultId: result.id,
+      identified: result.matchedSkills.map((s) => s.name),
+      missing: result.missingSkills,
+      recommendations,
     }
   },
   async runFairnessAudit(userId, payload) {

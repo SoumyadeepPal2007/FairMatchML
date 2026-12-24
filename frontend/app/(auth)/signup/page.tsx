@@ -36,7 +36,7 @@ export default function SignupPage() {
     try {
       await signUp(values.name, values.email, values.password)
       toast.success('Account created')
-      router.push('/verify-email')
+      router.push('/app/dashboard')
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to create account.'
       setError('root', { message })
