@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { use } from 'react'
-import { ArrowRight, FileQuestion, FlaskConical, Quote, RotateCcw, Target } from 'lucide-react'
+import { ArrowRight, FileQuestion, Quote, RotateCcw, Target } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -196,10 +196,9 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         </TabsContent>
       </Tabs>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {[
           { href: `/app/skill-gap?result=${result.id}`, label: 'View Skill Gaps', icon: Target },
-          { href: `/app/fairness?result=${result.id}`, label: 'Run Fairness Audit', icon: FlaskConical },
           { href: '/app/analyze', label: 'Analyze Another Resume', icon: RotateCcw },
         ].map(({ href, label, icon: Icon }) => (
           <Link
