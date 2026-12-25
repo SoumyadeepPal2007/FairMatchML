@@ -39,13 +39,29 @@ def test_production_refuses_sqlite_fallback_when_render_or_production() -> None:
 
 
 def test_cors_allows_production_vercel_origin() -> None:
+    for origin in (
+        "https://fairmatchml-gamma.vercel.app",
+        "https://v0-fairmatchml.vercel.app",
+        "https://fair-match-ml.vercel.app",
+    ):
+        res = client.options(
+            "/api/v1/auth/signup",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization,Content-Type",
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == origin
+
+
+def test_cors_rejects_unapproved_origin() -> None:
     res = client.options(
         "/api/v1/auth/signup",
         headers={
-            "Origin": "https://fairmatchml-gamma.vercel.app",
+            "Origin": "https://unapproved.example.com",
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "Authorization,Content-Type",
         },
     )
-    assert res.status_code == 200
-    assert res.headers.get("access-control-allow-origin") == "https://fairmatchml-gamma.vercel.app"
+    assert res.headers.get("access-control-allow-origin") is None
