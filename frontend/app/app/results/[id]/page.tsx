@@ -81,7 +81,7 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
         eyebrow={`Result · ${result.id.slice(0, 10)}`}
         title={result.jobTitle}
         description={`${result.company} · ${categoryLabel(result.jobCategory)} · ${result.resumeFileName} · ${formatDate(result.createdAt)}`}
-        actions={<DemoBadge label="Illustrative score" />}
+        actions={<DemoBadge label="AI can make mistakes" />}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
