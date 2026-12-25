@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { use } from 'react'
-import { ArrowRight, FileQuestion, Quote, RotateCcw, Target } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, FileQuestion, Quote, RotateCcw, Target } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -95,26 +95,57 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
           </div>
         </Panel>
 
-        <Panel title="Model scores" description="Each model reads the same text differently">
-          <ul className="flex flex-col gap-6">
-            {result.modelScores.map((m) => (
-              <li key={m.model} className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className={cn('text-sm', m.model === result.primaryModel ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
-                    {m.label}
-                    {m.model === result.primaryModel && <span className="annotation ml-2 text-brass">Primary</span>}
-                  </span>
-                  <span className="font-mono text-sm text-foreground">{m.score.toFixed(1)}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted" role="img" aria-label={`${m.label} score ${m.score.toFixed(1)} percent`}>
-                  <div
-                    className={cn('h-full rounded-full', m.model === 'hybrid' ? 'bg-sage' : m.model === 'sbert' ? 'bg-navy dark:bg-ivory/70' : 'bg-brass')}
-                    style={{ width: `${m.score}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+        <Panel title="Match Insights" description="Key strengths and priority gaps from your analysis">
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Strong Matches</h3>
+              {result.matchedSkills.length > 0 ? (
+                <ul className="flex flex-col gap-2.5">
+                  {result.matchedSkills.slice(0, 4).map((skill) => (
+                    <li key={skill.name} className="flex items-start gap-2.5 text-sm">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <span className="font-medium text-foreground">{skill.name}</span>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {skill.evidence?.trim()
+                            ? `Evidenced in resume: “${skill.evidence.trim()}”`
+                            : skill.explanation || `Matches ${skill.requirement} job requirement.`}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">No matching skills were identified in this analysis.</p>
+              )}
+            </div>
+
+            <div className="border-t border-border pt-5 flex flex-col gap-3">
+              <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Areas to Improve</h3>
+              {result.missingSkills.length > 0 ? (
+                <ul className="flex flex-col gap-2.5">
+                  {[...result.missingSkills]
+                    .sort((a, b) => b.importance - a.importance)
+                    .slice(0, 4)
+                    .map((skill) => (
+                      <li key={skill.name} className="flex items-start gap-2.5 text-sm">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <span className="font-medium text-foreground">{skill.name}</span>
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {skill.rationale?.trim()
+                              ? `${skill.rationale.trim()} — add concrete project or work examples if you have this experience.`
+                              : `Consider highlighting ${skill.requirement} experience with ${skill.name} if applicable.`}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">No missing-skill gaps were identified for this role.</p>
+              )}
+            </div>
+          </div>
         </Panel>
       </div>
 
