@@ -18,7 +18,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center border-b border-sidebar-border px-5">
-        <Logo href="/app/dashboard" tone="inverse" />
+        <Logo href="/app/dashboard" />
       </div>
       <nav aria-label="Application" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-6">
         <div className="flex flex-col gap-1">

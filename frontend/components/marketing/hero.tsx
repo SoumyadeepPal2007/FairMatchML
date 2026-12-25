@@ -42,11 +42,11 @@ export function Hero() {
                 fill
                 priority
                 sizes="(min-width: 1024px) 720px, 100vw"
-                className="rounded-3xl object-contain transition-transform duration-500 ease-out hover:scale-[1.015]"
+                className="fm-hero-breathe rounded-3xl object-contain"
               />
             </div>
             <div className="-mt-10 flex flex-col items-center gap-6 text-center md:-mt-16">
-              <h1 className="text-[2.6rem] leading-[1.02] font-normal tracking-tight text-balance text-foreground sm:text-6xl md:text-7xl">
+              <h1 className="text-[3rem] leading-[1.02] font-normal tracking-tight text-balance text-foreground sm:text-6xl md:text-7xl lg:text-[5.5rem]">
                 Your skills deserve
                 <br />
                 <span className="font-semibold">a fairer </span>
@@ -57,10 +57,22 @@ export function Hero() {
                 fairness of every result.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link href="/signup" className={cn(buttonVariants(), 'h-11 gap-3 rounded-full pr-4 pl-5 text-sm')}>
-                  Get Started <Plus className="size-4" aria-hidden="true" />
+                <Link
+                  href="/signup"
+                  className={cn(
+                    buttonVariants(),
+                    'fm-btn-glow h-12 gap-3 rounded-full pr-5 pl-6 text-base font-medium',
+                  )}
+                >
+                  Create Account (Don&apos;t have an account?) <Plus className="size-4" aria-hidden="true" />
                 </Link>
-                <Link href="/login?demo=1" className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 gap-2 rounded-full px-5 text-sm')}>
+                <Link
+                  href="/login?demo=1"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'fm-btn-glow h-12 gap-2 rounded-full border-border/90 bg-background/80 px-6 text-base font-medium text-foreground',
+                  )}
+                >
                   Explore Demo <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
